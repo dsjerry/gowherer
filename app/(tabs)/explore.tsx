@@ -17,10 +17,12 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AiInsightsSheet } from '@/components/ai-insights-sheet';
+import { AtmosphereHeader } from '@/components/atmosphere-header';
 import { BottomSheetModal } from '@/components/bottom-sheet-modal';
 import { DataLoadError } from '@/components/data-load-error';
 import { MapPlaceholder } from '@/components/map-placeholder';
 import { TrackMap } from '@/components/track-map';
+import { TabIcon } from '@/components/ui/tab-icon';
 import { useI18n } from '@/hooks/locale-preference';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { formatCostAmount, sumJourneyCosts } from '@/lib/journey-cost';
@@ -87,9 +89,6 @@ export default function JourneyHistoryScreen() {
   const { t, locale } = useI18n();
   const tagSortLocale = locale === 'zh' ? 'zh-CN' : 'en';
   const themed = {
-    title: {
-      color: isDark ? '#e2e8f0' : '#0f172a',
-    },
     subTitle: {
       color: isDark ? '#94a3b8' : '#475569',
     },
@@ -116,18 +115,18 @@ export default function JourneyHistoryScreen() {
       color: isDark ? '#5eead4' : '#0f766e',
     },
     statsWrap: {
-      backgroundColor: isDark ? '#101b22' : '#f5f7f5',
-      borderColor: isDark ? '#293b42' : '#e8ede9',
+      backgroundColor: isDark ? '#1c3130' : '#f1f7f2',
+      borderColor: isDark ? '#34504a' : '#dce9df',
     },
     statItem: {
       backgroundColor: isDark ? '#17232b' : '#ffffff',
-      borderColor: isDark ? '#293b42' : '#edf0ed',
+      borderColor: isDark ? '#34504a' : '#e0ebe4',
     },
     statLabel: {
       color: isDark ? '#94a3b8' : '#64748b',
     },
     statValue: {
-      color: isDark ? '#e2e8f0' : '#0f172a',
+      color: isDark ? '#9be2bc' : '#176b58',
     },
     journeyTitle: {
       color: isDark ? '#e2e8f0' : '#10231f',
@@ -204,6 +203,7 @@ export default function JourneyHistoryScreen() {
   const [actionsSheetJourneyId, setActionsSheetJourneyId] = useState<string | null>(null);
   const [actionsSheetVisible, setActionsSheetVisible] = useState(false);
   const [aiInsightsSheetVisible, setAiInsightsSheetVisible] = useState(false);
+  const [menuSheetVisible, setMenuSheetVisible] = useState(false);
   const [exportingPdfId, setExportingPdfId] = useState<string | null>(null);
   const [reviewHydrated, setReviewHydrated] = useState(false);
   const [tagFilterSheetVisible, setTagFilterSheetVisible] = useState(false);
@@ -512,7 +512,8 @@ export default function JourneyHistoryScreen() {
 
   // 任何 sheet 打开期间暂停地图挂载 ramp：AMap 实例初始化会挤占 UI 线程，
   // 把 sheet 的收起动画卡死（回调不再触发）。
-  const anySheetOpen = costSheetVisible || actionsSheetVisible || tagFilterSheetVisible;
+  const anySheetOpen =
+    costSheetVisible || actionsSheetVisible || tagFilterSheetVisible || menuSheetVisible;
 
   useEffect(() => {
     if (!mapsSettled || anySheetOpen) {
@@ -588,23 +589,27 @@ export default function JourneyHistoryScreen() {
         />
       }
     >
-      <View style={styles.pageHeader}>
-        <Text style={[styles.title, themed.title]}>{t('review.title')}</Text>
-        <Pressable
-          onPress={() => setAiInsightsSheetVisible(true)}
-          hitSlop={8}
-          style={[styles.headerAiButton, { backgroundColor: isDark ? '#173c3a' : '#e4f2ec' }]}
-        >
-          <MaterialIcons name="auto-awesome" size={22} color={isDark ? '#e2e8f0' : '#0f172a'} />
-        </Pressable>
-      </View>
-      <Text style={[styles.subTitle, themed.subTitle]}>{t('review.subtitle')}</Text>
-      <View style={styles.summaryLine}>
-        <MaterialIcons name="auto-stories" size={15} color={isDark ? '#5eead4' : '#0f766e'} />
-        <Text style={[styles.summaryText, themed.subTitle]}>
-          {t('review.summary', journeyCounts)}
-        </Text>
-      </View>
+      <AtmosphereHeader name="review">
+        <View style={styles.pageHeader}>
+          <Text style={[styles.title, styles.headerText]}>{t('review.title')}</Text>
+          <Pressable
+            onPress={() => setMenuSheetVisible(true)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={t('review.menuButton')}
+            style={styles.headerMenuButton}
+          >
+            <MaterialIcons name="more-horiz" size={24} color="#f5faf6" />
+          </Pressable>
+        </View>
+        <Text style={[styles.subTitle, styles.headerSubText]}>{t('review.subtitle')}</Text>
+        <View style={styles.summaryLine}>
+          <MaterialIcons name="auto-stories" size={16} color="#ffc88b" />
+          <Text style={[styles.summaryText, styles.headerSubText]}>
+            {t('review.summary', journeyCounts)}
+          </Text>
+        </View>
+      </AtmosphereHeader>
       <View style={[styles.searchShell, themed.searchInput]}>
         <MaterialIcons name="search" size={20} color={themed.placeholder} />
         <TextInput
@@ -623,14 +628,17 @@ export default function JourneyHistoryScreen() {
       >
         {(['all', 'travel', 'commute'] as const).map((value) => {
           const active = filter === value;
+          const activeBackground =
+            value === 'commute' ? (isDark ? '#3b3022' : '#f7efe0') : isDark ? '#20483e' : '#dff4ea';
+          const activeColor =
+            value === 'commute' ? (isDark ? '#e4c58c' : '#966d2f') : isDark ? '#9be2bc' : '#176b58';
           return (
             <Pressable
               key={value}
               style={[
                 styles.filterChip,
                 isDark ? styles.filterChipDark : styles.filterChipLight,
-                active && styles.filterChipActive,
-                active && { backgroundColor: isDark ? '#143a34' : '#e5f2eb' },
+                active && { backgroundColor: activeBackground, borderColor: activeColor },
               ]}
               onPress={() => setFilter(value)}
               accessibilityRole="button"
@@ -640,13 +648,7 @@ export default function JourneyHistoryScreen() {
                 style={[
                   styles.filterChipText,
                   {
-                    color: active
-                      ? isDark
-                        ? '#78d3b0'
-                        : '#31755d'
-                      : isDark
-                        ? '#cbd5d1'
-                        : '#52645c',
+                    color: active ? activeColor : isDark ? '#cbd5d1' : '#52645c',
                   },
                 ]}
               >
@@ -661,8 +663,10 @@ export default function JourneyHistoryScreen() {
               styles.filterChip,
               styles.tagFilterChip,
               isDark ? styles.filterChipDark : styles.filterChipLight,
-              selectedTag != null && styles.filterChipActive,
-              selectedTag != null && { backgroundColor: isDark ? '#143a34' : '#e5f2eb' },
+              selectedTag != null && {
+                backgroundColor: isDark ? '#20483e' : '#dff4ea',
+                borderColor: isDark ? '#9be2bc' : '#176b58',
+              },
             ]}
             onPress={() => setTagFilterSheetVisible(true)}
             accessibilityRole="button"
@@ -670,7 +674,7 @@ export default function JourneyHistoryScreen() {
             <MaterialIcons
               name="sell"
               size={14}
-              color={selectedTag ? '#0f766e' : themed.placeholder}
+              color={selectedTag ? (isDark ? '#9be2bc' : '#176b58') : themed.placeholder}
             />
             <Text
               style={[
@@ -695,8 +699,8 @@ export default function JourneyHistoryScreen() {
       </ScrollView>
       {filteredJourneys.length === 0 ? (
         <View style={[styles.emptyCard, themed.card]}>
-          <View style={[styles.emptyIcon, { backgroundColor: isDark ? '#173c3a' : '#e4f2ec' }]}>
-            <MaterialIcons name="explore" size={25} color={isDark ? '#5eead4' : '#0f766e'} />
+          <View style={[styles.emptyIcon, { backgroundColor: isDark ? '#213b37' : '#e8f2ea' }]}>
+            <TabIcon name="review" focused />
           </View>
           <Text style={[styles.emptyTitle, themed.emptyTitle]}>{t('review.emptyTitle')}</Text>
           <Text style={[styles.emptyText, themed.emptyText]}>{t('review.emptyBody')}</Text>
@@ -715,7 +719,21 @@ export default function JourneyHistoryScreen() {
           return (
             <Pressable
               key={journey.id}
-              style={[styles.card, themed.card]}
+              style={[
+                styles.card,
+                themed.card,
+                {
+                  borderLeftWidth: 3,
+                  borderLeftColor:
+                    journey.kind === 'travel'
+                      ? isDark
+                        ? '#78c7a8'
+                        : '#6caa8f'
+                      : isDark
+                        ? '#d6ae76'
+                        : '#d5a263',
+                },
+              ]}
               onLayout={(event) => {
                 cardLayoutsRef.current[journey.id] = event.nativeEvent.layout.y;
               }}
@@ -732,6 +750,15 @@ export default function JourneyHistoryScreen() {
                         journey.kind === 'travel' ? themed.travelBadge : themed.commuteBadge,
                       ]}
                     >
+                      <MaterialIcons
+                        name={journey.kind === 'travel' ? 'luggage' : 'train'}
+                        size={12}
+                        color={
+                          journey.kind === 'travel'
+                            ? themed.travelBadgeText.color
+                            : themed.commuteBadgeText.color
+                        }
+                      />
                       <Text
                         style={[
                           styles.kindBadgeText,
@@ -997,6 +1024,38 @@ export default function JourneyHistoryScreen() {
         </ScrollView>
       </BottomSheetModal>
 
+      <BottomSheetModal visible={menuSheetVisible} onClose={() => setMenuSheetVisible(false)}>
+        <Pressable
+          style={[styles.actionSheetItem, { borderBottomColor: isDark ? '#334155' : '#e2e8f0' }]}
+          onPress={() => {
+            setMenuSheetVisible(false);
+            router.push('/favorites');
+          }}
+          accessibilityRole="button"
+        >
+          <MaterialIcons name="star" size={20} color="#f59e0b" />
+          <Text style={[styles.actionSheetItemText, themed.journeyTitle]}>
+            {t('review.menuFavorites')}
+          </Text>
+        </Pressable>
+        <Pressable
+          style={[styles.actionSheetItem, { borderBottomColor: isDark ? '#334155' : '#e2e8f0' }]}
+          onPress={() => {
+            setMenuSheetVisible(false);
+            setAiInsightsSheetVisible(true);
+          }}
+          accessibilityRole="button"
+        >
+          <MaterialIcons name="auto-awesome" size={20} color={isDark ? '#5eead4' : '#0f766e'} />
+          <Text style={[styles.actionSheetItemText, themed.journeyTitle]}>
+            {t('review.aiSheetTitle')}
+          </Text>
+        </Pressable>
+        <Pressable style={styles.actionSheetCancel} onPress={() => setMenuSheetVisible(false)}>
+          <Text style={[styles.actionSheetItemText, themed.statLabel]}>{t('common.cancel')}</Text>
+        </Pressable>
+      </BottomSheetModal>
+
       <AiInsightsSheet
         visible={aiInsightsSheetVisible}
         onClose={() => setAiInsightsSheetVisible(false)}
@@ -1011,6 +1070,12 @@ const styles = StyleSheet.create({
     gap: 14,
     paddingBottom: 40,
   },
+  headerText: {
+    color: '#f5faf6',
+  },
+  headerSubText: {
+    color: '#cbe5d7',
+  },
   title: {
     fontSize: 29,
     fontWeight: '800',
@@ -1023,25 +1088,26 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 10,
   },
-  headerAiButton: {
+  headerMenuButton: {
     width: 42,
     height: 42,
     borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.28)',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#e4f2ec',
+    backgroundColor: 'rgba(255,255,255,0.16)',
   },
   subTitle: {
     color: '#75827d',
     fontSize: 12,
-    marginTop: -7,
+    lineHeight: 18,
   },
   summaryLine: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginTop: -7,
-    marginBottom: 2,
+    marginTop: 2,
   },
   summaryText: {
     fontSize: 11,
@@ -1097,6 +1163,9 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   kindBadgeText: {
     fontSize: 10,
@@ -1142,9 +1211,9 @@ const styles = StyleSheet.create({
     color: '#64748b',
   },
   statValue: {
-    fontSize: 14,
+    fontSize: 15,
     color: '#0f172a',
-    fontWeight: '600',
+    fontWeight: '700',
   },
   journeyTitle: {
     fontSize: 18,
@@ -1183,9 +1252,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#17232b',
     borderColor: '#293b42',
   },
-  filterChipActive: {
-    borderColor: '#b9d9ca',
-  },
   filterChipText: {
     fontSize: 12,
     fontWeight: '700',
@@ -1222,6 +1288,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 28,
     paddingHorizontal: 22,
+    borderRadius: 21,
+    borderWidth: 1,
   },
   emptyIcon: {
     width: 52,

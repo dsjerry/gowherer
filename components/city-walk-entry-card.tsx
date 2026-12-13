@@ -1,6 +1,7 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { JourneyCardIcon } from '@/components/ui/journey-card-icon';
 import { useI18n } from '@/hooks/locale-preference';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
@@ -13,8 +14,6 @@ export function CityWalkEntryCard({ onPress }: Props) {
   const { t } = useI18n();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
-
-  const accent = isDark ? '#5eead4' : '#0f766e';
 
   return (
     <Pressable
@@ -29,7 +28,7 @@ export function CityWalkEntryCard({ onPress }: Props) {
       accessibilityRole="button"
     >
       <View style={[styles.icon, { backgroundColor: isDark ? '#173c3a' : '#e4f2ec' }]}>
-        <MaterialIcons name="directions-walk" size={22} color={accent} />
+        <JourneyCardIcon name="cityWalk" />
       </View>
       <View style={styles.copy}>
         <Text style={[styles.title, { color: isDark ? '#e2e8f0' : '#10231f' }]}>

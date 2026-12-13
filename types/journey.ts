@@ -41,6 +41,7 @@ export type TimelineEntry = {
   tags: string[];
   /** 本段交通花费 */
   cost?: EntryCost;
+  favorite?: boolean;
 };
 
 /** AI 分析生成的回顾内容（回顾详情页发起，结果随旅程持久化） */

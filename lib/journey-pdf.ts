@@ -18,7 +18,11 @@ import {
   TFunction,
 } from '@/lib/journey-stats';
 import { logLocalError } from '@/lib/local-log';
-import { DEFAULT_REPORT_TEMPLATE, type ReportTemplateId } from '@/lib/report-templates';
+import {
+  DEFAULT_REPORT_TEMPLATE,
+  REPORT_PALETTES,
+  type ReportTemplateId,
+} from '@/lib/report-templates';
 import { toGcj02 } from '@/lib/reverse-geocode';
 import { simplifyTrackLocations } from '@/lib/track-utils';
 import { Journey, TimelineLocation, TimelineMedia } from '@/types/journey';
@@ -182,15 +186,15 @@ export function buildTrackSvgMarkup(
   const end = points.split(' ')[points.split(' ').length - 1];
 
   const labelsHtml = labels
-    ? `<text x='20' y='24' font-size='12' fill='#334155'>${escapeHtml(labels.start)}</text>
-    <text x='64' y='24' font-size='12' fill='#334155'>${escapeHtml(labels.end)}</text>`
+    ? `<text x='20' y='24' font-size='12' fill='#527166'>${escapeHtml(labels.start)}</text>
+    <text x='64' y='24' font-size='12' fill='#527166'>${escapeHtml(labels.end)}</text>`
     : '';
 
   return `<svg xmlns='http://www.w3.org/2000/svg' width='${width}' height='${height}' viewBox='0 0 ${width} ${height}'>
-    <rect x='0' y='0' width='${width}' height='${height}' fill='#f8fafc' rx='12' />
-    <polyline points='${points}' fill='none' stroke='#0f766e' stroke-width='4' stroke-linecap='round' stroke-linejoin='round' />
-    <circle cx='${start.split(',')[0]}' cy='${start.split(',')[1]}' r='7' fill='#0284c7' />
-    <circle cx='${end.split(',')[0]}' cy='${end.split(',')[1]}' r='7' fill='#dc2626' />
+    <rect x='0' y='0' width='${width}' height='${height}' fill='#f0f7f1' rx='12' />
+    <polyline points='${points}' fill='none' stroke='#176b58' stroke-width='4' stroke-linecap='round' stroke-linejoin='round' />
+    <circle cx='${start.split(',')[0]}' cy='${start.split(',')[1]}' r='7' fill='#62a8a1' />
+    <circle cx='${end.split(',')[0]}' cy='${end.split(',')[1]}' r='7' fill='#e9845a' />
     ${labelsHtml}
   </svg>`;
 }
@@ -317,6 +321,8 @@ type ReportDesign = {
   accentSoftBg: string;
   textMain: string;
   textDim: string;
+  coverBg: string;
+  coverAccent: string;
   withCover: boolean;
   entryCard: boolean;
   /** premium：深色实底封面（白字 + 封面内白色统计卡） */
@@ -327,26 +333,17 @@ type ReportDesign = {
 
 const REPORT_DESIGNS: Record<ReportTemplateId, ReportDesign> = {
   classic: {
-    accent: '#347568',
-    accentSoftBg: '#eef4ed',
-    textMain: '#20332e',
-    textDim: '#75827c',
+    ...REPORT_PALETTES.classic,
     withCover: true,
     entryCard: true,
   },
   compact: {
-    accent: '#315fe8',
-    accentSoftBg: '#edf2ff',
-    textMain: '#18243d',
-    textDim: '#78839a',
+    ...REPORT_PALETTES.compact,
     withCover: false,
     entryCard: false,
   },
   premium: {
-    accent: '#9b7535',
-    accentSoftBg: '#f7f2e8',
-    textMain: '#1c2a3b',
-    textDim: '#718096',
+    ...REPORT_PALETTES.premium,
     withCover: true,
     entryCard: false,
     deepCover: true,
@@ -387,7 +384,7 @@ async function journeyToHtml(
     : '';
 
   const statBlock = (value: string, label: string) =>
-    `<div style="flex:1 1 28%;min-width:90px;text-align:left;background:${design.deepCover ? '#f6f3ec' : '#ffffff'};border:1px solid ${design.deepCover ? '#ebe5d8' : '#e5eae4'};border-radius:12px;padding:12px 14px;box-sizing:border-box;">
+    `<div style="flex:1 1 28%;min-width:90px;text-align:left;background:${design.deepCover ? design.accentSoftBg : '#ffffff'};border:1px solid ${design.deepCover ? '#e8ddca' : '#dce9df'};border-radius:14px;padding:12px 14px;box-sizing:border-box;">
       <div style="font-size:21px;font-weight:700;color:${design.accent};letter-spacing:-0.4px;">${value}</div>
       <div style="font-size:10px;color:${design.textDim};margin-top:4px;">${escapeHtml(label)}</div>
     </div>`;
@@ -402,7 +399,7 @@ async function journeyToHtml(
     </div>`;
 
   const headerBand = `
-    <section style="padding:30px 24px 24px;background:${design.accentSoftBg};border-bottom:4px solid ${design.accent};">
+    <section style="padding:30px 24px 26px;background:${design.accentSoftBg};border-top:5px solid ${design.coverAccent};border-bottom:2px solid ${design.accent};">
       <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;color:${design.accent};letter-spacing:2px;font-weight:700;text-transform:uppercase;">
         <span>${escapeHtml(kindLabel(journey.kind, t))}</span><span>${escapeHtml(t('review.templateCompactKicker'))}</span>
       </div>
@@ -416,7 +413,8 @@ async function journeyToHtml(
     </section>`;
 
   const cover = `
-    <section style="min-height:90vh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;padding:42px 30px;background:${design.accentSoftBg};border-top:10px solid ${design.accent};">
+    <section style="min-height:90vh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;padding:42px 30px;background:${design.accentSoftBg};border-top:6px solid ${design.coverAccent};">
+      <div style="width:46px;height:4px;border-radius:4px;background:${design.coverAccent};margin-bottom:20px;"></div>
       <div style="font-size:11px;color:${design.accent};letter-spacing:2.5px;text-transform:uppercase;font-weight:700;">${escapeHtml(kindLabel(journey.kind, t))} &nbsp; / &nbsp; ${escapeHtml(t('review.templateClassicKicker'))}</div>
       <h1 style="margin:18px 0 0;font-size:40px;line-height:1.12;color:${design.textMain};font-weight:700;font-family:Georgia,serif;">${escapeHtml(journey.title)}</h1>
       <p style="margin:12px 0 0;color:${design.textDim};font-size:13px;">
@@ -439,14 +437,14 @@ async function journeyToHtml(
   `;
 
   const deepCover = `
-    <section style="min-height:90vh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:48px 32px;background:#1c2a3b;">
-      <span style="background:rgba(201,168,106,0.16);border:1px solid rgba(201,168,106,0.45);color:#e0c58f;padding:5px 13px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:2px;">${escapeHtml(kindLabel(journey.kind, t))}</span>
+    <section style="min-height:90vh;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:48px 32px;background:${design.coverBg};border-top:6px solid ${design.coverAccent};">
+      <span style="background:rgba(244,206,144,0.13);border:1px solid rgba(244,206,144,0.45);color:${design.coverAccent};padding:5px 13px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:2px;">${escapeHtml(kindLabel(journey.kind, t))}</span>
       <h1 style="margin:16px 0 0;font-size:38px;color:#ffffff;font-weight:700;">${escapeHtml(journey.title)}</h1>
       <p style="margin:10px 0 0;color:rgba(255,255,255,0.78);font-size:14px;">
         ${formatDateTime(journey.createdAt)} \u2014 ${journey.endedAt ? formatDateTime(journey.endedAt) : ''}
       </p>
       ${deepTagsHtml}
-      <div style="margin-top:28px;width:100%;background:#ffffff;border-radius:16px;padding:20px;border:1px solid rgba(201,168,106,0.28);box-sizing:border-box;">
+      <div style="margin-top:28px;width:100%;background:#ffffff;border-radius:18px;padding:20px;border:1px solid rgba(244,206,144,0.3);box-sizing:border-box;">
         <div style="font-size:9px;letter-spacing:1.8px;font-weight:700;color:#8a938e;text-align:center;margin-bottom:12px;">${escapeHtml(t('review.templatePremiumStats'))}</div>
         ${statsHtml}
         ${
@@ -472,7 +470,7 @@ async function journeyToHtml(
         ? `<div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap;">${entry.tags
             .map(
               (tag) =>
-                `<span style="background:#f1f5f9;color:${design.textDim};padding:2px 8px;border-radius:10px;font-size:11px;">#${escapeHtml(tag)}</span>`,
+                `<span style="background:${design.accentSoftBg};color:${design.textDim};padding:2px 8px;border-radius:10px;font-size:11px;">#${escapeHtml(tag)}</span>`,
             )
             .join('')}</div>`
         : '';
@@ -485,14 +483,14 @@ async function journeyToHtml(
         : '';
 
       const cardStyle = design.entryCard
-        ? `margin-bottom:20px;padding:18px 20px;background:#ffffff;border:1px solid #e4ebe5;border-left:4px solid ${design.accent};border-radius:4px 14px 14px 4px;box-shadow:0 4px 14px rgba(32,51,46,0.05);`
+        ? `margin-bottom:20px;padding:18px 20px;background:#ffffff;border:1px solid #dce9df;border-left:4px solid ${design.accent};border-radius:4px 16px 16px 4px;box-shadow:0 4px 14px rgba(32,51,46,0.05);`
         : design.entrySoft
-          ? `margin-bottom:20px;padding:18px 20px;background:#ffffff;border:1px solid #e8e5de;border-radius:14px;box-shadow:0 5px 16px rgba(28,42,59,0.05);`
-          : `margin-bottom:14px;padding:15px 16px;background:#ffffff;border:1px solid #e7ebf5;border-radius:12px;`;
+          ? `margin-bottom:20px;padding:18px 20px;background:#fffdf9;border:1px solid #e8ddca;border-radius:16px;box-shadow:0 5px 16px rgba(28,42,59,0.05);`
+          : `margin-bottom:14px;padding:15px 16px;background:#ffffff;border:1px solid #d8e9eb;border-radius:14px;`;
 
       return `<div style="${cardStyle}">
         <div style="display:flex;align-items:center;gap:8px;">
-          <div style="width:28px;height:28px;border-radius:50%;background:${design.entrySoft ? '#1c2a3b' : design.accent};color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;">${index + 1}</div>
+          <div style="width:28px;height:28px;border-radius:50%;background:${design.entrySoft ? design.coverBg : design.accent};color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;">${index + 1}</div>
           <div style="font-size:12px;color:${design.textDim};">${formatDateTime(entry.createdAt)}</div>
           ${costHtml}
         </div>
@@ -549,7 +547,7 @@ async function journeyToHtml(
 
   return `<!doctype html>
   <html>
-    <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /></head>
+    <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><style>html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact;}</style></head>
     <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB',sans-serif;margin:0;padding:0;background:#ffffff;color:${design.textMain};">
       ${design.deepCover ? deepCover : design.withCover ? cover : headerBand}
       <section style="padding:30px 24px;">
@@ -557,6 +555,7 @@ async function journeyToHtml(
         ${items || `<div style="color:${design.textDim};text-align:center;padding:40px;">${escapeHtml(t('review.html.emptyText'))}</div>`}
       </section>
       ${costsSectionHtml}
+      <footer style="margin:12px 24px 28px;padding-top:14px;border-top:1px solid ${design.accentSoftBg};color:${design.textDim};font-size:11px;text-align:center;">${escapeHtml(t('review.reportFooter'))}</footer>
     </body>
   </html>`;
 }

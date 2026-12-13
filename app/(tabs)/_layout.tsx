@@ -8,7 +8,7 @@ import { withLayoutContext } from 'expo-router';
 import React from 'react';
 
 import { SwipeTabBar } from '@/components/swipe-tab-bar';
-import { IconSymbol } from '@/components/ui/icon-symbol';
+import { TabIcon } from '@/components/ui/tab-icon';
 import { useI18n } from '@/hooks/locale-preference';
 
 const { Navigator } = createMaterialTopTabNavigator();
@@ -45,23 +45,21 @@ export default function TabLayout() {
         name="index"
         options={{
           title: t('tabs.journey'),
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="map.fill" color={color} />,
+          tabBarIcon: ({ focused }) => <TabIcon name="journey" focused={focused} />,
         }}
       />
       <SwipeTabs.Screen
         name="explore"
         options={{
           title: t('tabs.explore'),
-          tabBarIcon: ({ color }) => (
-            <IconSymbol size={28} name="clock.arrow.circlepath" color={color} />
-          ),
+          tabBarIcon: ({ focused }) => <TabIcon name="review" focused={focused} />,
         }}
       />
       <SwipeTabs.Screen
         name="settings"
         options={{
           title: t('tabs.settings'),
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="gearshape.fill" color={color} />,
+          tabBarIcon: ({ focused }) => <TabIcon name="settings" focused={focused} />,
         }}
       />
     </SwipeTabs>

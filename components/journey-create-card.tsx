@@ -1,6 +1,7 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { JourneyCardIcon } from '@/components/ui/journey-card-icon';
 import { useI18n } from '@/hooks/locale-preference';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { JourneyKind } from '@/types/journey';
@@ -30,7 +31,6 @@ export function JourneyCreateCard({
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
 
-  const accent = isDark ? '#5eead4' : '#0f766e';
   const themedCard = {
     backgroundColor: isDark ? '#17232b' : '#ffffff',
     borderColor: isDark ? '#293b42' : '#e3e9e5',
@@ -44,6 +44,11 @@ export function JourneyCreateCard({
     backgroundColor: isDark ? '#1b2a31' : '#ffffff',
     borderColor: isDark ? '#32444a' : '#e0e7e2',
   };
+  const selectedKindButton = {
+    backgroundColor: isDark ? '#20483e' : '#dff4ea',
+    borderColor: isDark ? '#9be2bc' : '#176b58',
+  };
+  const selectedKindColor = isDark ? '#9be2bc' : '#176b58';
   const themedKindButtonText = { color: isDark ? '#cbd5e1' : '#34453f' };
   const themedInput = {
     backgroundColor: isDark ? '#101b22' : '#f7f9f7',
@@ -56,7 +61,7 @@ export function JourneyCreateCard({
     <View style={[styles.card, themedCard]}>
       <View style={styles.cardIntro}>
         <View style={[styles.introIcon, { backgroundColor: isDark ? '#173c3a' : '#e4f2ec' }]}>
-          <MaterialIcons name="explore" size={22} color={accent} />
+          <JourneyCardIcon name="newJourney" />
         </View>
         <View style={styles.introCopy}>
           <Text style={[styles.sectionTitle, themedSectionTitle]}>{t('journey.startNew')}</Text>
@@ -69,21 +74,22 @@ export function JourneyCreateCard({
           style={[
             styles.kindButton,
             themedKindButton,
-            journeyKind === 'travel' && styles.kindButtonActive,
+            journeyKind === 'travel' && selectedKindButton,
           ]}
           onPress={() => onChangeKind('travel')}
           accessibilityRole="button"
+          accessibilityState={{ selected: journeyKind === 'travel' }}
         >
           <MaterialIcons
             name="luggage"
             size={17}
-            color={journeyKind === 'travel' ? '#ffffff' : isDark ? '#aab9bf' : '#65736d'}
+            color={journeyKind === 'travel' ? selectedKindColor : isDark ? '#aab9bf' : '#65736d'}
           />
           <Text
             style={[
               styles.kindButtonText,
               themedKindButtonText,
-              journeyKind === 'travel' && styles.kindButtonTextActive,
+              journeyKind === 'travel' && { color: selectedKindColor },
             ]}
           >
             {t('journey.kind.travel')}
@@ -93,21 +99,22 @@ export function JourneyCreateCard({
           style={[
             styles.kindButton,
             themedKindButton,
-            journeyKind === 'commute' && styles.kindButtonActive,
+            journeyKind === 'commute' && selectedKindButton,
           ]}
           onPress={() => onChangeKind('commute')}
           accessibilityRole="button"
+          accessibilityState={{ selected: journeyKind === 'commute' }}
         >
           <MaterialIcons
             name="train"
             size={17}
-            color={journeyKind === 'commute' ? '#ffffff' : isDark ? '#aab9bf' : '#65736d'}
+            color={journeyKind === 'commute' ? selectedKindColor : isDark ? '#aab9bf' : '#65736d'}
           />
           <Text
             style={[
               styles.kindButtonText,
               themedKindButtonText,
-              journeyKind === 'commute' && styles.kindButtonTextActive,
+              journeyKind === 'commute' && { color: selectedKindColor },
             ]}
           >
             {t('journey.kind.commute')}
@@ -203,22 +210,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'transparent',
   },
-  kindButtonActive: {
-    backgroundColor: '#0f766e',
-    borderColor: '#0f766e',
-    shadowColor: '#0f766e',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.18,
-    shadowRadius: 5,
-    elevation: 2,
-  },
   kindButtonText: {
     color: '#34453f',
     fontSize: 13,
     fontWeight: '700',
-  },
-  kindButtonTextActive: {
-    color: '#ffffff',
   },
   inputShell: {
     minHeight: 48,

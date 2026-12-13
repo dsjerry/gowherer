@@ -27,6 +27,7 @@ import Animated, {
 import { captureRef } from 'react-native-view-shot';
 
 import { AiReviewSheet } from '@/components/ai-review-sheet';
+import { AtmosphereHeader } from '@/components/atmosphere-header';
 import { BottomSheetModal } from '@/components/bottom-sheet-modal';
 import { DataLoadError } from '@/components/data-load-error';
 import { JourneyReportView } from '@/components/journey-report-view';
@@ -37,6 +38,7 @@ import { useI18n } from '@/hooks/locale-preference';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { formatCostAmount, sumJourneyCosts } from '@/lib/journey-cost';
 import { exportJourneyPdf } from '@/lib/journey-pdf';
+import { toggleJourneyEntryFavorite } from '@/lib/journey-repository';
 import {
   computeJourneyStats,
   formatDateTime,
@@ -51,6 +53,7 @@ import { loadJourneys } from '@/lib/journey-storage';
 import { logLocalError } from '@/lib/local-log';
 import {
   DEFAULT_REPORT_TEMPLATE,
+  REPORT_PALETTES,
   REPORT_TEMPLATES,
   REPORT_TEMPLATE_META,
   ReportTemplateId,
@@ -121,6 +124,7 @@ export default function JourneyDetailScreen() {
   } | null>(null);
   const [segmentPicker, setSegmentPicker] = useState<'start' | 'end' | null>(null);
   const [previewMedia, setPreviewMedia] = useState<TimelineMedia | null>(null);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [costSheetVisible, setCostSheetVisible] = useState(false);
   const [aiSheetVisible, setAiSheetVisible] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -330,6 +334,9 @@ export default function JourneyDetailScreen() {
       : null;
   const hasCosts = journey.entries.some((entry) => entry.cost);
   const costTotal = sumJourneyCosts(journey);
+  const visibleEntries = favoritesOnly
+    ? journey.entries.filter((entry) => entry.favorite)
+    : journey.entries;
 
   function handleSegmentPick(kind: 'start' | 'end', index: number) {
     setSegmentRange((prev) =>
@@ -338,6 +345,12 @@ export default function JourneyDetailScreen() {
         : { start: prev?.start ?? null, end: index },
     );
     setSegmentPicker(null);
+  }
+
+  async function handleToggleFavorite(entryId: string) {
+    if (!journey) return;
+    const next = await toggleJourneyEntryFavorite(journey.id, entryId);
+    setJourney(next.find((item) => item.id === journey.id) ?? null);
   }
 
   function openTemplateSheet(format: 'pdf' | 'image') {
@@ -373,12 +386,9 @@ export default function JourneyDetailScreen() {
     journeyTitle: {
       color: isDark ? '#e2e8f0' : '#0f172a',
     },
-    journeyMeta: {
-      color: isDark ? '#94a3b8' : '#64748b',
-    },
     statsWrap: {
-      backgroundColor: isDark ? '#101b22' : '#f5f7f5',
-      borderColor: isDark ? '#293b42' : '#e8ede9',
+      backgroundColor: isDark ? '#1c3130' : '#f1f7f2',
+      borderColor: isDark ? '#34504a' : '#dce9df',
     },
     statItem: {
       backgroundColor: isDark ? '#17232b' : '#ffffff',
@@ -388,10 +398,10 @@ export default function JourneyDetailScreen() {
       color: isDark ? '#94a3b8' : '#64748b',
     },
     statValue: {
-      color: isDark ? '#e2e8f0' : '#0f172a',
+      color: isDark ? '#9be2bc' : '#176b58',
     },
     mapTitle: {
-      color: isDark ? '#cbd5e1' : '#334155',
+      color: isDark ? '#d8eee1' : '#173b34',
     },
     tagChip: {
       backgroundColor: isDark ? '#26383a' : '#edf3ef',
@@ -412,7 +422,7 @@ export default function JourneyDetailScreen() {
       color: isDark ? '#94a3b8' : '#64748b',
     },
     entryItem: {
-      backgroundColor: isDark ? '#0f172a' : '#f8fafc',
+      backgroundColor: isDark ? '#1b3030' : '#f7faf7',
     },
     entryTime: {
       color: isDark ? '#94a3b8' : '#64748b',
@@ -473,26 +483,34 @@ export default function JourneyDetailScreen() {
         scrollEventThrottle={16}
       >
         <View style={[styles.card, themed.card]}>
-          <View style={styles.headerInfo}>
-            <Text style={[styles.journeyMeta, themed.journeyMeta]}>
-              {kindLabel(journey.kind, t)} · {formatDateTime(journey.createdAt)} -{' '}
-              {formatDateTime(journey.endedAt)}
+          <AtmosphereHeader name="detail" style={styles.detailIntro}>
+            <View style={[styles.kindPill, styles.headerGlass]}>
+              <MaterialIcons
+                name={journey.kind === 'travel' ? 'luggage' : 'train'}
+                size={14}
+                color="#ffc88b"
+              />
+              <Text style={[styles.kindPillText, { color: '#f5faf6' }]}>
+                {kindLabel(journey.kind, t)}
+              </Text>
+            </View>
+            <Text style={[styles.detailTitle, { color: '#f5faf6' }]}>{journey.title}</Text>
+            <Text style={[styles.journeyMeta, styles.headerMeta]}>
+              {formatDateTime(journey.createdAt)} — {formatDateTime(journey.endedAt)}
             </Text>
-            <Text style={[styles.journeyMeta, themed.journeyMeta]}>
-              {t('review.journeyCount', {
-                count: journey.entries.length,
-              })}
+            <Text style={[styles.journeyMeta, styles.headerMeta]}>
+              {t('review.journeyCount', { count: journey.entries.length })}
             </Text>
             {journey.tags.length > 0 ? (
               <View style={styles.tagRow}>
                 {journey.tags.map((tag) => (
-                  <View key={tag} style={[styles.tagChip, themed.tagChip]}>
-                    <Text style={[styles.tagChipText, themed.tagChipText]}>#{tag}</Text>
+                  <View key={tag} style={[styles.tagChip, styles.headerGlass]}>
+                    <Text style={[styles.tagChipText, { color: '#e7f5ee' }]}>#{tag}</Text>
                   </View>
                 ))}
               </View>
             ) : null}
-          </View>
+          </AtmosphereHeader>
 
           <View style={[styles.statsWrap, themed.statsWrap]}>
             <View style={[styles.statItem, themed.statItem]}>
@@ -550,8 +568,8 @@ export default function JourneyDetailScreen() {
               style={[
                 styles.segmentSection,
                 {
-                  borderColor: isDark ? '#334155' : '#e2e8f0',
-                  backgroundColor: isDark ? '#0f172a' : '#f8fafc',
+                  borderColor: isDark ? '#34504a' : '#dce9df',
+                  backgroundColor: isDark ? '#1c3130' : '#f1f7f2',
                 },
               ]}
             >
@@ -706,11 +724,50 @@ export default function JourneyDetailScreen() {
 
           <View style={[styles.divider, themed.divider]} />
 
+          {journey.entries.length > 0 ? (
+            <Pressable
+              style={[
+                styles.favoriteFilter,
+                favoritesOnly
+                  ? { borderColor: '#f59e0b', backgroundColor: isDark ? '#3b3022' : '#fef3c7' }
+                  : { borderColor: isDark ? '#334155' : '#cbd5e1' },
+              ]}
+              onPress={() => setFavoritesOnly((value) => !value)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: favoritesOnly }}
+            >
+              <MaterialIcons
+                name={favoritesOnly ? 'star' : 'star-border'}
+                size={16}
+                color={favoritesOnly ? '#f59e0b' : isDark ? '#94a3b8' : '#64748b'}
+              />
+              <Text
+                style={[
+                  styles.favoriteFilterText,
+                  { color: favoritesOnly ? '#d97706' : isDark ? '#cbd5e1' : '#334155' },
+                ]}
+              >
+                {t('review.favoriteOnly')}
+              </Text>
+            </Pressable>
+          ) : null}
+
           {journey.entries.length === 0 ? (
             <Text style={[styles.emptyText, themed.emptyText]}>{t('review.emptyEntries')}</Text>
+          ) : visibleEntries.length === 0 ? (
+            <Text style={[styles.emptyText, themed.emptyText]}>
+              {t('review.favoriteOnlyEmpty')}
+            </Text>
           ) : (
-            journey.entries.map((entry) => (
-              <View key={entry.id} style={[styles.entryItem, themed.entryItem]}>
+            visibleEntries.map((entry) => (
+              <View
+                key={entry.id}
+                style={[
+                  styles.entryItem,
+                  themed.entryItem,
+                  { borderLeftColor: isDark ? '#78c7a8' : '#6caa8f' },
+                ]}
+              >
                 {(() => {
                   const photos = entry.media.filter((media) => media.type === 'photo');
                   const videos = entry.media.filter((media) => media.type === 'video');
@@ -718,9 +775,25 @@ export default function JourneyDetailScreen() {
 
                   return (
                     <>
-                      <Text style={[styles.entryTime, themed.entryTime]}>
-                        {formatDateTime(entry.createdAt)}
-                      </Text>
+                      <View style={styles.entryHeaderRow}>
+                        <Text style={[styles.entryTime, themed.entryTime]}>
+                          {formatDateTime(entry.createdAt)}
+                        </Text>
+                        <Pressable
+                          onPress={() => void handleToggleFavorite(entry.id)}
+                          hitSlop={8}
+                          accessibilityRole="button"
+                          accessibilityLabel={
+                            entry.favorite ? t('journey.favoriteAdded') : t('journey.favoriteAdd')
+                          }
+                        >
+                          <MaterialIcons
+                            name={entry.favorite ? 'star' : 'star-border'}
+                            size={18}
+                            color={entry.favorite ? '#f59e0b' : isDark ? '#94a3b8' : '#64748b'}
+                          />
+                        </Pressable>
+                      </View>
                       {entry.text ? (
                         <Text style={[styles.entryText, themed.entryText]}>{entry.text}</Text>
                       ) : null}
@@ -948,32 +1021,45 @@ export default function JourneyDetailScreen() {
         {REPORT_TEMPLATES.map((id) => {
           const selected = id === selectedTemplate;
           const { nameKey, descKey } = REPORT_TEMPLATE_META[id];
-          const swatch =
-            id === 'classic'
-              ? { backgroundColor: '#eef4ed', accent: '#347568' }
-              : id === 'compact'
-                ? { backgroundColor: '#edf2ff', accent: '#315fe8' }
-                : { backgroundColor: '#1c2a3b', accent: '#c9a86a' };
+          const swatch = REPORT_PALETTES[id];
+          const swatchInk = id === 'premium' ? '#ffffff' : swatch.textMain;
           return (
             <Pressable
               key={id}
               style={[
                 styles.actionSheetItem,
                 { borderBottomColor: isDark ? '#334155' : '#e2e8f0' },
-                selected && { backgroundColor: isDark ? '#1e293b' : '#f8fafc' },
+                selected && {
+                  backgroundColor: isDark ? '#20483e' : swatch.accentSoftBg,
+                },
               ]}
               onPress={() => setSelectedTemplate(id)}
               accessibilityRole="button"
+              accessibilityState={{ selected }}
             >
-              <View style={[styles.templateSwatch, { backgroundColor: swatch.backgroundColor }]}>
-                <View style={[styles.templateSwatchAccent, { backgroundColor: swatch.accent }]} />
-                <View style={styles.templateSwatchLines} />
+              <View
+                style={[
+                  styles.templateSwatch,
+                  { backgroundColor: swatch.coverBg, borderColor: swatch.accent },
+                ]}
+              >
+                <View
+                  style={[styles.templateSwatchAccent, { backgroundColor: swatch.coverAccent }]}
+                />
+                <View style={[styles.templateSwatchLines, { backgroundColor: swatchInk }]} />
+                <View
+                  style={[
+                    styles.templateSwatchLines,
+                    styles.templateSwatchShort,
+                    { backgroundColor: swatchInk },
+                  ]}
+                />
               </View>
               <View style={styles.templateRowMain}>
                 <Text
                   style={[
                     styles.actionSheetItemText,
-                    selected ? themed.costChipText : themed.journeyTitle,
+                    selected ? { color: isDark ? '#9be2bc' : swatch.accent } : themed.journeyTitle,
                   ]}
                 >
                   {t(nameKey)}
@@ -981,7 +1067,11 @@ export default function JourneyDetailScreen() {
                 <Text style={[styles.templateDesc, themed.statLabel]}>{t(descKey)}</Text>
               </View>
               {selected ? (
-                <MaterialIcons name="check" size={18} color={isDark ? '#5eead4' : '#0f766e'} />
+                <MaterialIcons
+                  name="check-circle"
+                  size={19}
+                  color={isDark ? '#9be2bc' : swatch.accent}
+                />
               ) : null}
             </Pressable>
           );
@@ -991,11 +1081,9 @@ export default function JourneyDetailScreen() {
             styles.templateConfirmButton,
             {
               backgroundColor:
-                selectedTemplate === 'compact'
-                  ? '#315fe8'
-                  : selectedTemplate === 'premium'
-                    ? '#1c2a3b'
-                    : '#347568',
+                selectedTemplate === 'premium'
+                  ? REPORT_PALETTES.premium.coverBg
+                  : REPORT_PALETTES[selectedTemplate].accent,
             },
           ]}
           onPress={handleTemplateConfirm}
@@ -1061,8 +1149,36 @@ const styles = StyleSheet.create({
     shadowRadius: 14,
     elevation: 2,
   },
-  headerInfo: {
-    gap: 4,
+  detailIntro: {
+    borderRadius: 18,
+    padding: 18,
+  },
+  headerGlass: {
+    backgroundColor: 'rgba(255,255,255,0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.28)',
+  },
+  headerMeta: {
+    color: '#cbe5d7',
+  },
+  detailTitle: {
+    fontSize: 23,
+    fontWeight: '800',
+    letterSpacing: -0.5,
+    lineHeight: 30,
+  },
+  kindPill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  kindPillText: {
+    fontSize: 11,
+    fontWeight: '700',
   },
   journeyMeta: {
     color: '#64748b',
@@ -1089,24 +1205,27 @@ const styles = StyleSheet.create({
     borderColor: '#334155',
   },
   templateSwatch: {
-    width: 42,
-    height: 38,
-    borderRadius: 9,
+    width: 58,
+    height: 48,
+    borderRadius: 10,
+    borderWidth: 1,
     padding: 6,
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 4,
+    justifyContent: 'center',
+    gap: 5,
   },
   templateSwatchAccent: {
-    width: 8,
-    height: 25,
-    borderRadius: 4,
+    width: 22,
+    height: 4,
+    borderRadius: 2,
   },
   templateSwatchLines: {
-    flex: 1,
-    height: 17,
-    borderRadius: 4,
-    backgroundColor: 'rgba(255,255,255,0.8)',
+    width: '80%',
+    height: 3,
+    borderRadius: 2,
+    opacity: 0.6,
+  },
+  templateSwatchShort: {
+    width: '55%',
   },
   templateRowMain: {
     flex: 1,
@@ -1138,7 +1257,7 @@ const styles = StyleSheet.create({
     zIndex: -1,
   },
   statsWrap: {
-    borderRadius: 10,
+    borderRadius: 16,
     borderWidth: 1,
     padding: 10,
     flexDirection: 'row',
@@ -1148,7 +1267,7 @@ const styles = StyleSheet.create({
   statItem: {
     flexBasis: '47%',
     flexGrow: 1,
-    borderRadius: 8,
+    borderRadius: 12,
     borderWidth: 1,
     paddingHorizontal: 10,
     paddingVertical: 8,
@@ -1159,8 +1278,8 @@ const styles = StyleSheet.create({
     color: '#64748b',
   },
   statValue: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 15,
+    fontWeight: '700',
   },
   costStatRow: {
     flexDirection: 'row',
@@ -1279,9 +1398,10 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   entryItem: {
-    borderRadius: 10,
-    padding: 10,
-    gap: 4,
+    borderRadius: 12,
+    borderLeftWidth: 3,
+    padding: 12,
+    gap: 6,
   },
   entryTime: {
     fontSize: 12,
@@ -1292,6 +1412,25 @@ const styles = StyleSheet.create({
   },
   metaLine: {
     fontSize: 12,
+  },
+  entryHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  favoriteFilter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  favoriteFilterText: {
+    fontSize: 12,
+    fontWeight: '600',
   },
   tagRow: {
     flexDirection: 'row',

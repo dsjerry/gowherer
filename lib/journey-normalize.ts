@@ -113,6 +113,7 @@ export function normalizeJourneyList(raw: unknown): Journey[] {
               ? entry.media.map((media: any) => normalizeMediaItem(media)).filter(Boolean)
               : [],
             cost: normalizeEntryCost((entry as any)?.cost),
+            favorite: entry.favorite === true,
           }))
         : [],
       trackLocations: Array.isArray(item.trackLocations)

@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AiSettingsCard } from '@/components/ai-settings-card';
 import { ExternalLink } from '@/components/external-link';
+import { SettingsActionRow, SettingsSectionHeading } from '@/components/settings-section-ui';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useI18n } from '@/hooks/locale-preference';
 import { useThemePreference } from '@/hooks/theme-preference';
@@ -50,12 +51,11 @@ export default function SettingsScreen() {
         backgroundColor: isDark ? '#17232b' : '#ffffff',
         borderColor: isDark ? '#293b42' : '#e3e9e5',
       },
-      title: { color: isDark ? '#e2e8f0' : '#0f172a' },
       muted: { color: isDark ? '#94a3b8' : '#475569' },
       rowText: { color: isDark ? '#e2e8f0' : '#0f172a' },
       rowHint: { color: isDark ? '#94a3b8' : '#64748b' },
       divider: { borderColor: isDark ? '#293b42' : '#e8ede9' },
-      accent: { color: '#0f766e' },
+      accent: { color: isDark ? '#9be2bc' : '#176b58' },
     }),
     [isDark],
   );
@@ -276,11 +276,11 @@ export default function SettingsScreen() {
         { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 104 },
       ]}
     >
-      <Text style={[styles.title, theme.title]}>{t('settings.title')}</Text>
+      <Text style={[styles.title, theme.rowText]}>{t('settings.title')}</Text>
       <View style={[styles.card, theme.card]}>
         <View style={styles.row}>
           <View style={styles.rowTextWrap}>
-            <Text style={[styles.rowTitle, theme.rowText]}>{t('settings.theme')}</Text>
+            <SettingsSectionHeading title={t('settings.theme')} icon="palette" tone="teal" />
             <Text style={[styles.rowHint, theme.rowHint]}>{t('settings.themeHint')}</Text>
           </View>
           <ThemeToggle />
@@ -288,7 +288,7 @@ export default function SettingsScreen() {
       </View>
 
       <View style={[styles.card, theme.card]}>
-        <Text style={[styles.sectionTitle, theme.title]}>{t('settings.language')}</Text>
+        <SettingsSectionHeading title={t('settings.language')} icon="translate" tone="amber" />
         <Text style={[styles.sectionHint, theme.muted]}>{t('settings.languageHint')}</Text>
         <View style={[styles.list, theme.divider]}>
           {options.map((option, index) => {
@@ -300,12 +300,19 @@ export default function SettingsScreen() {
                   styles.listItem,
                   index < options.length - 1 && styles.listItemBorder,
                   index < options.length - 1 && theme.divider,
+                  isActive && {
+                    backgroundColor: isDark ? '#20483e' : '#e9f5ec',
+                  },
                 ]}
                 onPress={() => setPreference(option.value)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isActive }}
               >
-                <Text style={[styles.listItemText, theme.rowText]}>{option.label}</Text>
+                <Text style={[styles.listItemText, isActive ? theme.accent : theme.rowText]}>
+                  {option.label}
+                </Text>
                 {isActive ? (
-                  <MaterialIcons name="check" size={20} color={theme.accent.color} />
+                  <MaterialIcons name="check-circle" size={20} color={theme.accent.color} />
                 ) : null}
               </Pressable>
             );
@@ -314,73 +321,50 @@ export default function SettingsScreen() {
       </View>
 
       <View style={[styles.card, theme.card]}>
-        <Text style={[styles.sectionTitle, theme.title]}>{t('settings.dataTitle')}</Text>
+        <SettingsSectionHeading title={t('settings.dataTitle')} icon="inventory-2" tone="blue" />
         <Text style={[styles.sectionHint, theme.muted]}>{t('settings.dataHint')}</Text>
         <View style={[styles.list, theme.divider]}>
-          <Pressable
-            style={[styles.listRowButton, styles.listItem, styles.listItemBorder, theme.divider]}
+          <SettingsActionRow
+            title={t('settings.dataExportTitle')}
+            hint={exportingData ? t('settings.dataBusyExporting') : t('settings.dataExportHint')}
+            icon="ios-share"
+            tone="blue"
             onPress={() => void handleExportData()}
             disabled={exportingData || importingData || cleaningMedia}
-          >
-            <View style={styles.rowTextWrap}>
-              <Text style={[styles.listItemText, theme.rowText]}>
-                {t('settings.dataExportTitle')}
-              </Text>
-              <Text style={[styles.rowHint, theme.rowHint]}>
-                {exportingData ? t('settings.dataBusyExporting') : t('settings.dataExportHint')}
-              </Text>
-            </View>
-            <MaterialIcons name="ios-share" size={20} color={theme.muted.color} />
-          </Pressable>
-          <Pressable
-            style={[styles.listRowButton, styles.listItem, styles.listItemBorder, theme.divider]}
+          />
+          <SettingsActionRow
+            title={t('settings.dataImportTitle')}
+            hint={importingData ? t('settings.dataBusyImporting') : t('settings.dataImportHint')}
+            icon="file-upload"
+            tone="amber"
             onPress={handleImportData}
             disabled={exportingData || importingData || cleaningMedia}
-          >
-            <View style={styles.rowTextWrap}>
-              <Text style={[styles.listItemText, theme.rowText]}>
-                {t('settings.dataImportTitle')}
-              </Text>
-              <Text style={[styles.rowHint, theme.rowHint]}>
-                {importingData ? t('settings.dataBusyImporting') : t('settings.dataImportHint')}
-              </Text>
-            </View>
-            <MaterialIcons name="file-upload" size={20} color={theme.muted.color} />
-          </Pressable>
-          <Pressable
-            style={[styles.listRowButton, styles.listItem, styles.listItemBorder, theme.divider]}
+          />
+          <SettingsActionRow
+            title={t('settings.mediaMigrationTitle')}
+            hint={
+              migratingMedia ? t('settings.mediaMigrationBusy') : t('settings.mediaMigrationHint')
+            }
+            icon="storage"
+            tone="teal"
             onPress={() => void handleMigrateMedia()}
             disabled={exportingData || importingData || migratingMedia || cleaningMedia}
-          >
-            <View style={styles.rowTextWrap}>
-              <Text style={[styles.listItemText, theme.rowText]}>
-                {t('settings.mediaMigrationTitle')}
-              </Text>
-              <Text style={[styles.rowHint, theme.rowHint]}>
-                {migratingMedia
-                  ? t('settings.mediaMigrationBusy')
-                  : t('settings.mediaMigrationHint')}
-              </Text>
-            </View>
-            <MaterialIcons name="storage" size={20} color={theme.muted.color} />
-          </Pressable>
-          <Pressable
-            style={[styles.listRowButton, styles.listItem, styles.listItemBorder, theme.divider]}
+          />
+          <SettingsActionRow
+            title={t('settings.mediaCleanupTitle')}
+            hint={cleaningMedia ? t('settings.mediaCleanupBusy') : t('settings.mediaCleanupHint')}
+            icon="cleaning-services"
+            tone="coral"
             onPress={() => void handleCleanupMedia()}
             disabled={exportingData || importingData || migratingMedia || cleaningMedia}
-          >
-            <View style={styles.rowTextWrap}>
-              <Text style={[styles.listItemText, theme.rowText]}>
-                {t('settings.mediaCleanupTitle')}
-              </Text>
-              <Text style={[styles.rowHint, theme.rowHint]}>
-                {cleaningMedia ? t('settings.mediaCleanupBusy') : t('settings.mediaCleanupHint')}
-              </Text>
-            </View>
-            <MaterialIcons name="cleaning-services" size={20} color={theme.muted.color} />
-          </Pressable>
-          <Pressable
-            style={[styles.listRowButton, styles.listItem]}
+          />
+          <SettingsActionRow
+            title={t('settings.mediaExportTitle')}
+            hint={
+              exportingMediaBackup ? t('settings.mediaExportBusy') : t('settings.mediaExportHint')
+            }
+            icon="save-alt"
+            tone="blue"
             onPress={() => void handleExportMediaBackup()}
             disabled={
               exportingData ||
@@ -389,26 +373,15 @@ export default function SettingsScreen() {
               cleaningMedia ||
               exportingMediaBackup
             }
-          >
-            <View style={styles.rowTextWrap}>
-              <Text style={[styles.listItemText, theme.rowText]}>
-                {t('settings.mediaExportTitle')}
-              </Text>
-              <Text style={[styles.rowHint, theme.rowHint]}>
-                {exportingMediaBackup
-                  ? t('settings.mediaExportBusy')
-                  : t('settings.mediaExportHint')}
-              </Text>
-            </View>
-            <MaterialIcons name="save-alt" size={20} color={theme.muted.color} />
-          </Pressable>
+            last
+          />
         </View>
       </View>
 
       <AiSettingsCard />
 
       <View style={[styles.card, theme.card, styles.aboutCard]}>
-        <Text style={[styles.sectionTitle, theme.title]}>{t('settings.aboutTitle')}</Text>
+        <SettingsSectionHeading title={t('settings.aboutTitle')} icon="info-outline" tone="coral" />
         <View style={styles.aboutIntro}>
           <Text style={[styles.aboutIntroText, theme.muted]}>{t('settings.aboutIntro')}</Text>
         </View>
@@ -457,6 +430,7 @@ const styles = StyleSheet.create({
     fontSize: 29,
     fontWeight: '800',
     letterSpacing: -0.6,
+    marginBottom: 2,
   },
   card: {
     borderRadius: 21,
@@ -479,17 +453,9 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
   },
-  rowTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
   rowHint: {
     fontSize: 12,
     marginTop: 2,
-  },
-  sectionTitle: {
-    fontSize: 17,
-    fontWeight: '700',
   },
   sectionHint: {
     fontSize: 12,
@@ -505,9 +471,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 12,
     paddingHorizontal: 12,
-  },
-  listRowButton: {
-    gap: 12,
   },
   listItemBorder: {
     borderBottomWidth: 1,
