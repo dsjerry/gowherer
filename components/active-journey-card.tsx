@@ -1,9 +1,12 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { AudioPlayer } from '@/components/audio-player';
+import { getCityWalkTheme } from '@/components/city-walk-theme';
 import { MediaVideoCover } from '@/components/media-viewers';
+import { JourneyToolIcon, type JourneyToolIconName } from '@/components/ui/journey-tool-icon';
 import { useI18n } from '@/hooks/locale-preference';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { JOURNEY_COST_MODES } from '@/lib/journey-cost';
@@ -15,6 +18,8 @@ import {
   TimelineMedia,
 } from '@/types/journey';
 import { EntryTemplate } from '@/types/template';
+
+type IconName = ComponentProps<typeof MaterialIcons>['name'];
 
 interface Props {
   activeJourney: Journey;
@@ -68,10 +73,80 @@ interface Props {
   onDraftCostAmountChange: (amount: string) => void;
 }
 
+const lightPalette = {
+  heroBg: '#e8f2ea',
+  heroText: '#173b34',
+  heroMuted: '#527166',
+  heroChip: 'rgba(255,255,255,0.72)',
+  heroAccent: '#bd6847',
+  heroBlob: 'rgba(35,115,89,0.06)',
+  heroButton: '#ffffff',
+  heroButtonText: '#176b58',
+  surface: '#ffffff',
+  tint: '#f0f6f3',
+  tintLine: '#e1ebe5',
+  primary: '#0f766e',
+  onPrimary: '#ffffff',
+  primarySoft: '#d7f0ea',
+  onPrimarySoft: '#0b5f58',
+  text: '#10231f',
+  muted: '#5f7068',
+  input: '#f7f9f7',
+  inputLine: '#d9e4de',
+  placeholder: '#8a9a94',
+  switchOff: '#b8c7c1',
+};
+
+const darkPalette = {
+  heroBg: '#213b37',
+  heroText: '#e7f5ee',
+  heroMuted: '#b6d8c8',
+  heroChip: 'rgba(255,255,255,0.1)',
+  heroAccent: '#ffb38c',
+  heroBlob: 'rgba(255,255,255,0.04)',
+  heroButton: '#33544c',
+  heroButtonText: '#dcf5e7',
+  surface: '#1b292a',
+  tint: '#12242a',
+  tintLine: '#284044',
+  primary: '#5eead4',
+  onPrimary: '#0b1f1c',
+  primarySoft: '#134e4a',
+  onPrimarySoft: '#9cf2e4',
+  text: '#e2e8f0',
+  muted: '#94a3b8',
+  input: '#101b22',
+  inputLine: '#2b3d43',
+  placeholder: '#7b8b93',
+  switchOff: '#475569',
+};
+
 function mediaPreviewUri(media: TimelineMedia) {
   if (media.type === 'video') return media.thumbnailUri;
   if (media.type === 'audio') return undefined;
   return media.uri;
+}
+
+function SectionTitle({
+  palette,
+  icon,
+  title,
+  trailing,
+}: {
+  palette: typeof lightPalette;
+  icon: IconName;
+  title: string;
+  trailing?: ReactNode;
+}) {
+  return (
+    <View style={styles.sectionHeader}>
+      <View style={[styles.sectionIcon, { backgroundColor: palette.primarySoft }]}>
+        <MaterialIcons name={icon} size={16} color={palette.primary} />
+      </View>
+      <Text style={[styles.sectionTitle, { color: palette.text }]}>{title}</Text>
+      {trailing ? <View style={styles.sectionTrailing}>{trailing}</View> : null}
+    </View>
+  );
 }
 
 export function ActiveJourneyCard({
@@ -110,8 +185,14 @@ export function ActiveJourneyCard({
   onDraftCostAmountChange,
 }: Props) {
   const { t } = useI18n();
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === 'dark';
+  const isDark = useColorScheme() === 'dark';
+  const p = isDark ? darkPalette : lightPalette;
+  const walk = getCityWalkTheme(isDark);
+  const [costExpanded, setCostExpanded] = useState(false);
+
+  useEffect(() => {
+    if (draftCostAmount) setCostExpanded(true);
+  }, [draftCostAmount]);
 
   function kindLabel(kind: JourneyKind) {
     return t(kind === 'travel' ? 'journey.kind.travel' : 'journey.kind.commute');
@@ -126,612 +207,632 @@ export function ActiveJourneyCard({
     return `${mm}/${dd} ${hh}:${min}`;
   }
 
-  const themedCard = {
-    backgroundColor: isDark ? '#1e293b' : '#ffffff',
-    borderColor: isDark ? '#334155' : '#e2e8f0',
+  const kindIcon: IconName = activeJourney.kind === 'travel' ? 'luggage' : 'train';
+  const inputStyle = { backgroundColor: p.surface, borderColor: p.inputLine, color: p.text };
+  const toolTones = {
+    location: isDark ? '#3b2b27' : '#fff0e7',
+    media: isDark ? '#203941' : '#e6f3f6',
+    audio: isDark ? '#402b2d' : '#fcece8',
   };
-  const themedSectionTitle = { color: isDark ? '#e2e8f0' : '#0f172a' };
-  const themedMuted = { color: isDark ? '#94a3b8' : '#64748b' };
-  const themedGhostButton = {
-    borderColor: isDark ? '#8b5a3c' : '#e8c3ae',
-    backgroundColor: isDark ? '#2c2521' : '#fff8f3',
-  };
-  const themedGhostButtonText = {
-    color: isDark ? '#f0b48f' : '#a84f2b',
-  };
-  const themedTrackingPanel = {
-    backgroundColor: isDark ? '#12242a' : '#f0f6f3',
-    borderColor: isDark ? '#284044' : '#e1ebe5',
-  };
-  const themedLocationPanel = {
-    backgroundColor: isDark ? '#101b22' : '#f7f9f7',
-    borderColor: isDark ? '#2b3d43' : '#e1e8e3',
-  };
-  const themedSectionDivider = { backgroundColor: isDark ? '#33444a' : '#e8ede9' };
-  const themedInput = {
-    backgroundColor: isDark ? '#0f172a' : '#f8fafc',
-    borderColor: isDark ? '#334155' : '#cbd5e1',
-    color: isDark ? '#e2e8f0' : '#0f172a',
-  };
-  const themedPlaceholder = isDark ? '#94a3b8' : '#64748b';
-  const themedLocationText = { color: isDark ? '#cbd5e1' : '#334155' };
-  const themedSecondaryButton = { backgroundColor: isDark ? '#334155' : '#e2e8f0' };
-  const themedSecondaryButtonText = { color: isDark ? '#e2e8f0' : '#0f172a' };
-  const themedCancelButton = {
-    borderColor: isDark ? '#334155' : '#cbd5e1',
-    backgroundColor: isDark ? '#0f172a' : '#ffffff',
-  };
-  const themedCancelButtonText = { color: isDark ? '#cbd5e1' : '#334155' };
-  const themedTemplateChip = {
-    borderColor: isDark ? '#334155' : '#cbd5e1',
-    backgroundColor: isDark ? '#0f172a' : '#f8fafc',
-  };
-  const themedTemplateChipText = { color: isDark ? '#cbd5e1' : '#334155' };
-  const themedCostChipSelected = {
-    borderColor: '#0f766e',
-    backgroundColor: isDark ? '#134e4a' : '#ccfbf1',
-  };
-  const themedCostChipTextSelected = { color: isDark ? '#5eead4' : '#0f766e' };
-  const themedMediaBox = {
-    borderColor: isDark ? '#334155' : '#e2e8f0',
-    backgroundColor: isDark ? '#0f172a' : '#ffffff',
-  };
-  const themedMediaFooter = { backgroundColor: isDark ? '#1e293b' : '#f8fafc' };
-  const themedBadge = { color: isDark ? '#e2e8f0' : '#0f172a' };
+
+  const toolButtons: {
+    key: string;
+    tone: keyof typeof toolTones;
+    icon: JourneyToolIconName;
+    label: string;
+    onPress: () => void;
+    disabled: boolean;
+    active?: boolean;
+  }[] = [
+    {
+      key: 'location',
+      tone: 'location',
+      icon: 'location',
+      label: openingLocationPicker ? t('journey.openingMap') : t('journey.addLocation'),
+      onPress: onOpenLocationPicker,
+      disabled: openingLocationPicker,
+    },
+    {
+      key: 'album',
+      tone: 'media',
+      icon: 'album',
+      label: pickingMedia ? t('journey.readingAlbum') : t('journey.addFromAlbum'),
+      onPress: onPickMediaFromLibrary,
+      disabled: pickingMedia,
+    },
+    {
+      key: 'photo',
+      tone: 'media',
+      icon: 'photo',
+      label: pickingMedia ? t('journey.processingMedia') : t('journey.takePhoto'),
+      onPress: onCapturePhoto,
+      disabled: pickingMedia,
+    },
+    {
+      key: 'video',
+      tone: 'media',
+      icon: 'video',
+      label: pickingMedia ? t('journey.processingMedia') : t('journey.takeVideo'),
+      onPress: onCaptureVideo,
+      disabled: pickingMedia,
+    },
+    {
+      key: 'audio',
+      tone: 'audio',
+      icon: 'audio',
+      label: isRecording ? t('journey.stopRecording') : t('journey.recordAudio'),
+      onPress: isRecording ? onStopRecording : onStartRecording,
+      disabled: pickingMedia,
+      active: isRecording,
+    },
+  ];
 
   return (
-    <View style={[styles.card, themedCard]}>
-      <View style={styles.cardHeader}>
-        <View style={styles.headerInfo}>
-          <View style={styles.journeyMetaRow}>
-            <View style={[styles.kindBadge, { backgroundColor: isDark ? '#173c3a' : '#e4f2ec' }]}>
-              <Text style={[styles.kindBadgeText, { color: isDark ? '#5eead4' : '#0f766e' }]}>
-                {kindLabel(activeJourney.kind)}
-              </Text>
-            </View>
-            <Text style={[styles.mutedText, themedMuted]}>
-              {formatDateTime(activeJourney.createdAt)}
+    <View style={[styles.card, { backgroundColor: walk.surface, borderColor: walk.line }]}>
+      <View style={[styles.hero, { backgroundColor: p.heroBg }]}>
+        <View
+          style={[styles.heroBlobLarge, { backgroundColor: p.heroBlob }]}
+          pointerEvents="none"
+        />
+        <View
+          style={[styles.heroBlobSmall, { backgroundColor: p.heroBlob }]}
+          pointerEvents="none"
+        />
+        <View style={styles.heroTop}>
+          <View style={[styles.heroChip, { backgroundColor: p.heroChip }]}>
+            <MaterialIcons name={kindIcon} size={13} color={p.heroAccent} />
+            <Text style={[styles.heroChipText, { color: p.heroText }]}>
+              {kindLabel(activeJourney.kind)} · {formatDateTime(activeJourney.createdAt)}
             </Text>
           </View>
-          <Text style={[styles.sectionTitle, themedSectionTitle]}>{activeJourney.title}</Text>
-          <Text style={[styles.mutedText, themedMuted]}>
+          <Pressable
+            style={[styles.endButton, { backgroundColor: p.heroButton }]}
+            onPress={onEndJourney}
+            accessibilityRole="button"
+          >
+            <MaterialIcons name="flag" size={14} color={p.heroButtonText} />
+            <Text style={[styles.endButtonText, { color: p.heroButtonText }]}>
+              {t('journey.endJourney')}
+            </Text>
+          </Pressable>
+        </View>
+        <Text style={[styles.heroTitle, { color: p.heroText }]} numberOfLines={2}>
+          {activeJourney.title}
+        </Text>
+        <View style={styles.heroStat}>
+          <MaterialIcons name="auto-stories" size={14} color={p.heroMuted} />
+          <Text style={[styles.heroStatText, { color: p.heroMuted }]}>
             {t('journey.entryCount', { count: activeJourney.entries.length })}
           </Text>
         </View>
-        <Pressable style={[styles.ghostButton, themedGhostButton]} onPress={onEndJourney}>
-          <MaterialIcons name="flag" size={15} color={themedGhostButtonText.color} />
-          <Text style={[styles.ghostButtonText, themedGhostButtonText]}>
-            {t('journey.endJourney')}
-          </Text>
-        </Pressable>
       </View>
 
-      <View style={[styles.trackingPanel, themedTrackingPanel]}>
-        <View style={styles.trackingInfo}>
-          <MaterialIcons name="my-location" size={18} color={isDark ? '#5eead4' : '#0f766e'} />
+      <View style={styles.body}>
+        <View style={[styles.tracking, { backgroundColor: p.tint, borderColor: p.tintLine }]}>
+          <View style={[styles.tile, { backgroundColor: p.surface }]}>
+            <MaterialIcons name="my-location" size={18} color={p.primary} />
+          </View>
           <View style={styles.trackingCopy}>
-            <Text style={[styles.trackingLabel, themedSectionTitle]}>
-              {t('journey.locationTracking')}
-            </Text>
+            <Text style={[styles.label, { color: p.text }]}>{t('journey.locationTracking')}</Text>
             {locationTracking && activeJourney.trackLocations.length > 0 ? (
-              <Text style={[styles.trackingHint, themedMuted]}>
+              <Text style={[styles.hint, { color: p.muted }]}>
                 {t('journey.trackingPoints', { count: activeJourney.trackLocations.length })}
               </Text>
             ) : null}
           </View>
+          <Switch
+            value={locationTracking}
+            onValueChange={onLocationTrackingChange}
+            disabled={trackingBusy}
+            trackColor={{ false: p.switchOff, true: p.primary }}
+            thumbColor="#ffffff"
+          />
         </View>
-        <Switch
-          value={locationTracking}
-          onValueChange={onLocationTrackingChange}
-          disabled={trackingBusy}
-          trackColor={{ false: '#94a3b8', true: '#0f766e' }}
-          thumbColor="#ffffff"
-        />
-      </View>
 
-      <View style={[styles.sectionDivider, themedSectionDivider]} />
-      <View style={styles.editorHeading}>
-        <View style={[styles.editorIcon, { backgroundColor: isDark ? '#173c3a' : '#e4f2ec' }]}>
-          <MaterialIcons name="edit-note" size={18} color={isDark ? '#5eead4' : '#0f766e'} />
-        </View>
-        <Text style={[styles.sectionTitle, themedSectionTitle]}>
-          {t('journey.recordEditorTitle', {
-            mode: editingEntryId ? t('journey.modeEdit') : t('journey.modeCreate'),
-          })}
-        </Text>
-      </View>
-
-      {/* Template shortcuts */}
-      <View style={styles.templateWrap}>
-        <View style={styles.templateHeaderRow}>
-          <Text style={[styles.mutedText, themedMuted]}>
-            {t('journey.templateShortcuts', {
-              kind: kindLabel(activeJourney.kind),
+        <View
+          style={[
+            styles.section,
+            styles.editorPanel,
+            { backgroundColor: p.tint, borderColor: p.tintLine },
+          ]}
+        >
+          <SectionTitle
+            palette={p}
+            icon="edit-note"
+            title={t('journey.recordEditorTitle', {
+              mode: editingEntryId ? t('journey.modeEdit') : t('journey.modeCreate'),
             })}
-          </Text>
-          <Pressable onPress={onOpenTemplateModal}>
-            <Text style={styles.linkText}>{t('journey.manageTemplates')}</Text>
-          </Pressable>
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.templateRow}>
-          {entryTemplates.map((template) => (
-            <Pressable
-              key={template.id}
-              style={[styles.templateChip, themedTemplateChip]}
-              onPress={() => onApplyTemplate(template)}
-            >
-              <Text style={[styles.templateChipText, themedTemplateChipText]}>
-                {template.label}
+          />
+          <View style={styles.rowBetween}>
+            <Text style={[styles.hint, { color: p.muted }]}>
+              {t('journey.templateShortcuts', { kind: kindLabel(activeJourney.kind) })}
+            </Text>
+            <Pressable onPress={onOpenTemplateModal} hitSlop={6}>
+              <Text style={[styles.linkText, { color: p.primary }]}>
+                {t('journey.manageTemplates')}
               </Text>
             </Pressable>
-          ))}
-        </ScrollView>
-      </View>
-
-      {/* Entry inputs */}
-      <TextInput
-        value={entryText}
-        onChangeText={onEntryTextChange}
-        placeholder={t('journey.entryTextPlaceholder')}
-        placeholderTextColor={themedPlaceholder}
-        style={[styles.input, styles.textArea, themedInput]}
-        multiline
-      />
-      <TextInput
-        value={entryTagsInput}
-        onChangeText={onEntryTagsInputChange}
-        placeholder={t('journey.entryTagsPlaceholder')}
-        placeholderTextColor={themedPlaceholder}
-        style={[styles.input, themedInput]}
-      />
-
-      <View style={styles.costSection}>
-        <View style={styles.costSectionHeader}>
-          <MaterialIcons name="payments" size={16} color={isDark ? '#94a3b8' : '#718078'} />
-          <Text style={[styles.costLabel, themedMuted]}>{t('journey.cost.title')}</Text>
-          <Text style={[styles.costOptional, themedMuted]}>{t('common.optional')}</Text>
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.costModes}>
-          {JOURNEY_COST_MODES.map((item) => {
-            const selected = item === draftCostMode;
-            return (
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow}>
+            {entryTemplates.map((template) => (
               <Pressable
-                key={item}
-                style={[styles.costChip, selected ? themedCostChipSelected : themedTemplateChip]}
-                onPress={() => onDraftCostModeChange(item)}
+                key={template.id}
+                style={[styles.chip, { backgroundColor: p.surface, borderColor: p.tintLine }]}
+                onPress={() => onApplyTemplate(template)}
               >
-                <Text
+                <Text style={[styles.chipText, { color: p.onPrimarySoft }]}>{template.label}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+          <TextInput
+            value={entryText}
+            onChangeText={onEntryTextChange}
+            placeholder={t('journey.entryTextPlaceholder')}
+            placeholderTextColor={p.placeholder}
+            style={[styles.input, styles.textArea, inputStyle]}
+            multiline
+          />
+          <View style={[styles.tagInputShell, inputStyle]}>
+            <MaterialIcons name="sell" size={17} color={p.primary} />
+            <TextInput
+              value={entryTagsInput}
+              onChangeText={onEntryTagsInputChange}
+              placeholder={t('journey.entryTagsPlaceholder')}
+              placeholderTextColor={p.placeholder}
+              style={[styles.tagInput, { color: p.text }]}
+            />
+          </View>
+        </View>
+
+        {draftMedia.length > 0 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.mediaRow}>
+            {draftMedia.map((item) =>
+              item.type === 'audio' ? (
+                <View
+                  key={item.id}
                   style={[
-                    styles.costChipText,
-                    selected ? themedCostChipTextSelected : themedTemplateChipText,
+                    styles.mediaBox,
+                    { borderColor: p.inputLine, backgroundColor: p.surface },
                   ]}
                 >
-                  {t(`journey.costMode.${item}`)}
-                </Text>
+                  <AudioPlayer uri={item.uri} label={t('journey.audioBadge')} />
+                  <View style={[styles.mediaFooter, { backgroundColor: p.input }]}>
+                    <Text style={[styles.mediaBadge, { color: p.text }]}>
+                      {t('journey.audioBadge')}
+                    </Text>
+                    <Pressable onPress={() => onRemoveDraftMedia(item.id)}>
+                      <Text style={[styles.linkText, { color: p.primary }]}>
+                        {t('common.delete')}
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+              ) : (
+                <View
+                  key={item.id}
+                  style={[
+                    styles.mediaBox,
+                    { borderColor: p.inputLine, backgroundColor: p.surface },
+                  ]}
+                >
+                  {mediaPreviewUri(item) ? (
+                    <Image
+                      source={{ uri: mediaPreviewUri(item) }}
+                      style={styles.mediaPreview}
+                      contentFit="cover"
+                    />
+                  ) : item.type === 'video' ? (
+                    <MediaVideoCover uri={item.uri} />
+                  ) : (
+                    <View style={[styles.mediaPreview, styles.mediaPlaceholder]}>
+                      <Text style={styles.mediaPlaceholderText}>
+                        {t('journey.mediaBadgeVideo')}
+                      </Text>
+                    </View>
+                  )}
+                  <View style={[styles.mediaFooter, { backgroundColor: p.input }]}>
+                    <Text style={[styles.mediaBadge, { color: p.text }]}>
+                      {item.type === 'video'
+                        ? t('journey.mediaBadgeVideo')
+                        : t('journey.mediaBadgePhoto')}
+                    </Text>
+                    <Pressable onPress={() => onRemoveDraftMedia(item.id)}>
+                      <Text style={[styles.linkText, { color: p.primary }]}>
+                        {t('common.delete')}
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+              ),
+            )}
+          </ScrollView>
+        ) : null}
+
+        <View style={styles.toolRow}>
+          {toolButtons.map((button) => {
+            const active = Boolean(button.active);
+            return (
+              <Pressable
+                key={button.key}
+                style={[
+                  styles.toolButton,
+                  {
+                    backgroundColor: active ? (isDark ? '#922f32' : '#a93937') : p.surface,
+                    borderColor: active ? (isDark ? '#922f32' : '#a93937') : p.tintLine,
+                  },
+                  button.disabled && styles.disabled,
+                ]}
+                onPress={button.onPress}
+                disabled={button.disabled}
+                accessibilityRole="button"
+                accessibilityLabel={button.label}
+                accessibilityState={{ disabled: button.disabled, selected: active }}
+              >
+                <View
+                  style={[
+                    styles.toolIcon,
+                    {
+                      backgroundColor: active ? 'rgba(255,255,255,0.18)' : toolTones[button.tone],
+                    },
+                  ]}
+                >
+                  <JourneyToolIcon name={active ? 'recording' : button.icon} />
+                </View>
               </Pressable>
             );
           })}
-        </ScrollView>
-        <View style={[styles.costAmountRow, themedInput]}>
-          <MaterialIcons name="currency-yen" size={17} color={isDark ? '#8da19f' : '#7b8d84'} />
-          <TextInput
-            value={draftCostAmount}
-            onChangeText={onDraftCostAmountChange}
-            placeholder={t('journey.cost.amountPlaceholder')}
-            placeholderTextColor={themedPlaceholder}
-            style={[styles.costAmountInput, { color: isDark ? '#e2e8f0' : '#0f172a' }]}
-            keyboardType="decimal-pad"
-          />
-          {draftCostAmount ? (
-            <Pressable
-              onPress={() => onDraftCostAmountChange('')}
-              accessibilityRole="button"
-              accessibilityLabel={t('common.remove')}
-            >
-              <MaterialIcons name="close" size={16} color={isDark ? '#94a3b8' : '#64748b'} />
+        </View>
+
+        {draftLocation ? (
+          <View style={[styles.locationRow, { backgroundColor: p.tint, borderColor: p.tintLine }]}>
+            <MaterialIcons name="place" size={18} color={p.primary} />
+            <View style={styles.locationCopy}>
+              <Text style={[styles.label, { color: p.text }]}>{t('journey.locationLabel')}</Text>
+              <Text style={[styles.hint, { color: p.muted }]} numberOfLines={2}>
+                {draftLocation.placeName ? `${draftLocation.placeName} · ` : ''}
+                {draftLocation.latitude.toFixed(5)}, {draftLocation.longitude.toFixed(5)}
+              </Text>
+            </View>
+            <Pressable onPress={onRemoveDraftLocation} hitSlop={6}>
+              <Text style={[styles.linkText, { color: p.primary }]}>
+                {t('journey.removeLocation')}
+              </Text>
             </Pressable>
+          </View>
+        ) : null}
+
+        <View
+          style={[
+            styles.section,
+            styles.costPanel,
+            { backgroundColor: p.tint, borderColor: p.tintLine },
+          ]}
+        >
+          <Pressable
+            onPress={() => setCostExpanded((expanded) => !expanded)}
+            accessibilityRole="button"
+            accessibilityLabel={`${t('journey.cost.title')}, ${draftCostAmount ? `¥${draftCostAmount}` : t('common.optional')}`}
+            accessibilityState={{ expanded: costExpanded }}
+            style={styles.costToggle}
+          >
+            <SectionTitle
+              palette={p}
+              icon="payments"
+              title={t('journey.cost.title')}
+              trailing={
+                <View style={styles.costTrailing}>
+                  <Text style={[styles.hint, { color: p.muted }]} numberOfLines={1}>
+                    {draftCostAmount ? `¥${draftCostAmount}` : t('common.optional')}
+                  </Text>
+                  <MaterialIcons
+                    name={costExpanded ? 'expand-less' : 'expand-more'}
+                    size={20}
+                    color={p.muted}
+                  />
+                </View>
+              }
+            />
+          </Pressable>
+          {costExpanded ? (
+            <>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow}>
+                {JOURNEY_COST_MODES.map((item) => {
+                  const selected = item === draftCostMode;
+                  return (
+                    <Pressable
+                      key={item}
+                      style={[
+                        styles.chip,
+                        {
+                          backgroundColor: selected ? p.primarySoft : p.surface,
+                          borderColor: selected ? p.primary : p.tintLine,
+                        },
+                      ]}
+                      onPress={() => onDraftCostModeChange(item)}
+                    >
+                      <Text
+                        style={[styles.chipText, { color: selected ? p.onPrimarySoft : p.muted }]}
+                      >
+                        {t(`journey.costMode.${item}`)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+              <View style={[styles.amountRow, inputStyle]}>
+                <MaterialIcons name="currency-yen" size={17} color={p.primary} />
+                <TextInput
+                  value={draftCostAmount}
+                  onChangeText={onDraftCostAmountChange}
+                  placeholder={t('journey.cost.amountPlaceholder')}
+                  placeholderTextColor={p.placeholder}
+                  style={[styles.amountInput, { color: p.text }]}
+                  keyboardType="decimal-pad"
+                />
+                {draftCostAmount ? (
+                  <Pressable
+                    onPress={() => onDraftCostAmountChange('')}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('common.remove')}
+                  >
+                    <MaterialIcons name="close" size={16} color={p.muted} />
+                  </Pressable>
+                ) : null}
+              </View>
+            </>
           ) : null}
         </View>
-      </View>
 
-      <View style={[styles.locationPanel, themedLocationPanel]}>
-        <MaterialIcons name="place" size={18} color={isDark ? '#5eead4' : '#0f766e'} />
-        <View style={styles.locationTextContainer}>
-          <Text style={[styles.locationLabel, themedMuted]}>{t('journey.locationLabel')}</Text>
-          <Text style={[styles.locationText, themedLocationText]} numberOfLines={2}>
-            {draftLocation
-              ? `${draftLocation.placeName ? `${draftLocation.placeName} · ` : ''}${draftLocation.latitude.toFixed(5)}, ${draftLocation.longitude.toFixed(5)}`
-              : t('common.notAdded')}
+        <Pressable
+          style={[
+            styles.primaryButton,
+            { backgroundColor: p.primary },
+            savingEntry && styles.disabled,
+          ]}
+          onPress={onSaveEntry}
+          disabled={savingEntry}
+          accessibilityRole="button"
+        >
+          <MaterialIcons
+            name={savingEntry ? 'hourglass-empty' : editingEntryId ? 'check' : 'add'}
+            size={20}
+            color={p.onPrimary}
+          />
+          <Text style={[styles.primaryButtonText, { color: p.onPrimary }]}>
+            {savingEntry
+              ? t('journey.savingEntry')
+              : editingEntryId
+                ? t('journey.updateEntry')
+                : t('journey.saveEntry')}
           </Text>
-        </View>
-        {draftLocation ? (
-          <Pressable style={styles.inlineAction} onPress={onRemoveDraftLocation}>
-            <Text style={styles.linkText}>{t('journey.removeLocation')}</Text>
+        </Pressable>
+        {editingEntryId ? (
+          <Pressable
+            style={[styles.cancelButton, { borderColor: p.primary }]}
+            onPress={onResetDraft}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.cancelButtonText, { color: p.primary }]}>
+              {t('journey.cancelEdit')}
+            </Text>
           </Pressable>
         ) : null}
       </View>
-
-      {/* Draft media */}
-      {draftMedia.length > 0 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.mediaRow}>
-          {draftMedia.map((item) =>
-            item.type === 'audio' ? (
-              <View key={item.id} style={[styles.mediaPreviewBox, themedMediaBox]}>
-                <AudioPlayer uri={item.uri} label={t('journey.audioBadge')} />
-                <View style={[styles.mediaFooter, themedMediaFooter]}>
-                  <Text style={[styles.mediaBadge, themedBadge]}>{t('journey.audioBadge')}</Text>
-                  <Pressable onPress={() => onRemoveDraftMedia(item.id)}>
-                    <Text style={styles.linkText}>{t('common.delete')}</Text>
-                  </Pressable>
-                </View>
-              </View>
-            ) : (
-              <View key={item.id} style={[styles.mediaPreviewBox, themedMediaBox]}>
-                {mediaPreviewUri(item) ? (
-                  <Image
-                    source={{ uri: mediaPreviewUri(item) }}
-                    style={styles.mediaPreview}
-                    contentFit="cover"
-                  />
-                ) : item.type === 'video' ? (
-                  <MediaVideoCover uri={item.uri} />
-                ) : (
-                  <View
-                    style={[
-                      styles.mediaPlaceholder,
-                      { backgroundColor: isDark ? '#334155' : '#0f172a' },
-                    ]}
-                  >
-                    <Text style={[styles.mediaPlaceholderText, { color: '#ffffff' }]}>
-                      {t('journey.mediaBadgeVideo')}
-                    </Text>
-                  </View>
-                )}
-                <View style={[styles.mediaFooter, themedMediaFooter]}>
-                  <Text style={[styles.mediaBadge, themedBadge]}>
-                    {item.type === 'video'
-                      ? t('journey.mediaBadgeVideo')
-                      : t('journey.mediaBadgePhoto')}
-                  </Text>
-                  <Pressable onPress={() => onRemoveDraftMedia(item.id)}>
-                    <Text style={styles.linkText}>{t('common.delete')}</Text>
-                  </Pressable>
-                </View>
-              </View>
-            ),
-          )}
-        </ScrollView>
-      ) : null}
-
-      {/* Media & location toolbar */}
-      <View style={styles.toolRow}>
-        <Pressable
-          style={[styles.toolButton, themedSecondaryButton]}
-          onPress={onOpenLocationPicker}
-          disabled={openingLocationPicker}
-        >
-          <MaterialIcons name="place" size={22} color={isDark ? '#5eead4' : '#0f766e'} />
-          <Text style={[styles.toolButtonLabel, themedSecondaryButtonText]} numberOfLines={2}>
-            {openingLocationPicker ? t('journey.openingMap') : t('journey.addLocation')}
-          </Text>
-        </Pressable>
-        <Pressable
-          style={[styles.toolButton, themedSecondaryButton]}
-          onPress={onPickMediaFromLibrary}
-          disabled={pickingMedia}
-        >
-          <MaterialIcons name="photo-library" size={22} color={isDark ? '#5eead4' : '#0f766e'} />
-          <Text style={[styles.toolButtonLabel, themedSecondaryButtonText]} numberOfLines={2}>
-            {pickingMedia ? t('journey.readingAlbum') : t('journey.addFromAlbum')}
-          </Text>
-        </Pressable>
-        <Pressable
-          style={[styles.toolButton, themedSecondaryButton]}
-          onPress={onCapturePhoto}
-          disabled={pickingMedia}
-        >
-          <MaterialIcons name="photo-camera" size={22} color={isDark ? '#5eead4' : '#0f766e'} />
-          <Text style={[styles.toolButtonLabel, themedSecondaryButtonText]} numberOfLines={2}>
-            {pickingMedia ? t('journey.processingMedia') : t('journey.takePhoto')}
-          </Text>
-        </Pressable>
-        <Pressable
-          style={[styles.toolButton, themedSecondaryButton]}
-          onPress={onCaptureVideo}
-          disabled={pickingMedia}
-        >
-          <MaterialIcons name="videocam" size={22} color={isDark ? '#5eead4' : '#0f766e'} />
-          <Text style={[styles.toolButtonLabel, themedSecondaryButtonText]} numberOfLines={2}>
-            {pickingMedia ? t('journey.processingMedia') : t('journey.takeVideo')}
-          </Text>
-        </Pressable>
-        <Pressable
-          style={[
-            styles.toolButton,
-            themedSecondaryButton,
-            isRecording && {
-              backgroundColor: isDark ? '#7f1d1d' : '#fee2e2',
-            },
-          ]}
-          onPress={isRecording ? onStopRecording : onStartRecording}
-          disabled={pickingMedia}
-        >
-          <MaterialIcons
-            name={isRecording ? 'stop' : 'mic'}
-            size={22}
-            color={isRecording ? (isDark ? '#f87171' : '#dc2626') : isDark ? '#5eead4' : '#0f766e'}
-          />
-          <Text
-            style={[
-              styles.toolButtonLabel,
-              themedSecondaryButtonText,
-              isRecording && {
-                color: isDark ? '#f87171' : '#dc2626',
-                fontWeight: '700',
-              },
-            ]}
-            numberOfLines={2}
-          >
-            {isRecording ? t('journey.stopRecording') : t('journey.recordAudio')}
-          </Text>
-        </Pressable>
-      </View>
-
-      {/* Save / Cancel */}
-      <Pressable style={styles.primaryButton} onPress={onSaveEntry} disabled={savingEntry}>
-        <Text style={styles.primaryButtonText}>
-          {savingEntry
-            ? t('journey.savingEntry')
-            : editingEntryId
-              ? t('journey.updateEntry')
-              : t('journey.saveEntry')}
-        </Text>
-      </Pressable>
-      {editingEntryId ? (
-        <Pressable style={[styles.cancelButton, themedCancelButton]} onPress={onResetDraft}>
-          <Text style={[styles.cancelButtonText, themedCancelButtonText]}>
-            {t('journey.cancelEdit')}
-          </Text>
-        </Pressable>
-      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#ffffff',
-    borderRadius: 22,
-    padding: 17,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#e3e9e5',
-    gap: 12,
-    shadowColor: '#1a382f',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.025,
-    shadowRadius: 7,
-    elevation: 1,
+    overflow: 'hidden',
+    shadowColor: '#0f766e',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 2,
   },
-  cardHeader: {
+  hero: {
+    padding: 18,
+    paddingBottom: 20,
+    gap: 8,
+    overflow: 'hidden',
+  },
+  heroBlobLarge: {
+    position: 'absolute',
+    width: 190,
+    height: 190,
+    borderRadius: 95,
+    top: -80,
+    right: -60,
+  },
+  heroBlobSmall: {
+    position: 'absolute',
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    bottom: -44,
+    left: -24,
+  },
+  heroTop: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  heroChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  heroChipText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  endButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 999,
+  },
+  endButtonText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  heroTitle: {
+    fontSize: 22,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+    marginTop: 6,
+  },
+  heroStat: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  heroStatText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  body: {
+    padding: 16,
+    gap: 14,
+  },
+  section: {
+    gap: 10,
+  },
+  editorPanel: {
+    padding: 14,
+    borderRadius: 18,
+    borderWidth: 1,
     gap: 12,
   },
-  headerInfo: {
-    flex: 1,
-    minWidth: 0,
+  costPanel: {
+    padding: 14,
+    borderRadius: 18,
+    borderWidth: 1,
+  },
+  costToggle: {
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  costTrailing: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 4,
   },
-  journeyMetaRow: {
+  sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginBottom: 2,
   },
-  kindBadge: {
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  kindBadgeText: {
-    fontSize: 10,
-    fontWeight: '700',
+  sectionIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   sectionTitle: {
-    fontSize: 18,
+    fontSize: 15,
     fontWeight: '700',
-    color: '#10231f',
+    flexShrink: 1,
   },
-  mutedText: {
-    color: '#718078',
-    fontSize: 11,
+  sectionTrailing: {
+    marginLeft: 'auto',
   },
-  ghostButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
+  tile: {
+    width: 34,
+    height: 34,
     borderRadius: 11,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  ghostButtonText: {
+  label: {
+    fontSize: 13,
     fontWeight: '700',
+  },
+  hint: {
     fontSize: 11,
   },
-  trackingPanel: {
+  linkText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  rowBetween: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+  },
+  tracking: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    borderRadius: 14,
+    gap: 10,
+    borderRadius: 16,
     borderWidth: 1,
     paddingLeft: 12,
-    paddingRight: 6,
-    paddingVertical: 7,
-  },
-  trackingInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 9,
-    flex: 1,
+    paddingRight: 8,
+    paddingVertical: 8,
   },
   trackingCopy: {
     flex: 1,
     gap: 2,
   },
-  trackingLabel: {
-    fontSize: 13,
-    fontWeight: '700',
+  chipRow: {
+    flexGrow: 0,
   },
-  trackingHint: {
-    fontSize: 10,
-  },
-  sectionDivider: {
-    height: 1,
-    marginVertical: 1,
-  },
-  editorHeading: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  editorIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  templateWrap: {
-    gap: 6,
-  },
-  templateHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 8,
-  },
-  templateRow: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingRight: 6,
-  },
-  templateChip: {
+  chip: {
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    backgroundColor: '#f8fafc',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    marginRight: 8,
   },
-  templateChipText: {
+  chipText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#334155',
+    fontWeight: '700',
   },
   input: {
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 12,
+    borderRadius: 14,
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingVertical: 11,
     fontSize: 15,
-    backgroundColor: '#f8fafc',
   },
   textArea: {
-    minHeight: 84,
+    minHeight: 112,
     textAlignVertical: 'top',
   },
-  costSection: {
-    gap: 8,
-  },
-  costSectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  costLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  costOptional: {
-    fontSize: 10,
-    marginLeft: 'auto',
-  },
-  costModes: {
-    flexGrow: 0,
-    minHeight: 34,
-  },
-  costChip: {
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-    marginRight: 6,
-  },
-  costChipText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  costAmountRow: {
-    minHeight: 42,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderWidth: 1,
-    borderColor: '#e1e8e3',
-    borderRadius: 12,
-    paddingHorizontal: 10,
-  },
-  costAmountInput: {
-    flex: 1,
-    minWidth: 0,
-    paddingVertical: 9,
-    fontSize: 13,
-  },
-  locationPanel: {
-    minHeight: 54,
+  tagInputShell: {
+    minHeight: 46,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 9,
-    borderRadius: 12,
     borderWidth: 1,
-    paddingHorizontal: 11,
-    paddingVertical: 8,
+    borderRadius: 14,
+    paddingHorizontal: 12,
   },
-  locationTextContainer: {
+  tagInput: {
     flex: 1,
     minWidth: 0,
-    gap: 2,
-  },
-  locationLabel: {
-    fontSize: 10,
-    fontWeight: '600',
-  },
-  locationText: {
-    color: '#334155',
-    fontSize: 12,
-    flexShrink: 1,
-  },
-  inlineAction: {
-    flexShrink: 0,
-    paddingTop: 1,
-  },
-  linkText: {
-    color: '#0f766e',
-    fontSize: 12,
-    fontWeight: '600',
+    paddingVertical: 10,
+    fontSize: 14,
   },
   mediaRow: {
     maxHeight: 110,
   },
-  mediaPreviewBox: {
+  mediaBox: {
     marginRight: 10,
-    borderRadius: 10,
+    borderRadius: 12,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
     width: 110,
   },
   mediaPreview: {
@@ -739,9 +840,7 @@ const styles = StyleSheet.create({
     height: 80,
   },
   mediaPlaceholder: {
-    width: 110,
-    height: 80,
-    backgroundColor: '#0f172a',
+    backgroundColor: '#0b5f58',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -756,11 +855,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 6,
     paddingVertical: 4,
-    backgroundColor: '#f8fafc',
   },
   mediaBadge: {
     fontSize: 11,
-    color: '#0f172a',
     padding: 4,
   },
   toolRow: {
@@ -769,37 +866,74 @@ const styles = StyleSheet.create({
   },
   toolButton: {
     flex: 1,
+    minWidth: 0,
+    minHeight: 56,
     alignItems: 'center',
-    gap: 4,
-    paddingVertical: 10,
-    borderRadius: 12,
+    justifyContent: 'center',
+    paddingVertical: 7,
+    borderRadius: 14,
+    borderWidth: 1,
   },
-  toolButtonLabel: {
-    fontSize: 11,
-    fontWeight: '500',
-    textAlign: 'center',
+  toolIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  locationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  locationCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  amountRow: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+  },
+  amountInput: {
+    flex: 1,
+    minWidth: 0,
+    paddingVertical: 10,
+    fontSize: 14,
   },
   primaryButton: {
-    backgroundColor: '#0f766e',
-    borderRadius: 12,
-    paddingVertical: 11,
+    borderRadius: 16,
+    minHeight: 52,
+    paddingVertical: 14,
+    flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 14,
+    justifyContent: 'center',
+    gap: 8,
   },
   primaryButtonText: {
-    color: '#ffffff',
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '800',
   },
   cancelButton: {
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    paddingVertical: 10,
+    paddingVertical: 11,
     alignItems: 'center',
   },
   cancelButtonText: {
-    color: '#334155',
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  disabled: {
+    opacity: 0.6,
   },
 });

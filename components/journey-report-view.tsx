@@ -14,7 +14,7 @@ import {
   kindLabel,
   TFunction,
 } from '@/lib/journey-stats';
-import type { ReportTemplateId } from '@/lib/report-templates';
+import { REPORT_PALETTES, type ReportTemplateId } from '@/lib/report-templates';
 import { simplifyTrackLocations } from '@/lib/track-utils';
 import { Journey } from '@/types/journey';
 
@@ -23,6 +23,8 @@ type Design = {
   accentSoftBg: string;
   textMain: string;
   textDim: string;
+  coverBg: string;
+  coverAccent: string;
   /** classic：纸感浅色编辑式封面 */
   withGradientHeader: boolean;
   /** premium：深色封面 + 悬浮统计卡 */
@@ -34,26 +36,17 @@ type Design = {
 
 const DESIGNS: Record<ReportTemplateId, Design> = {
   classic: {
-    accent: '#347568',
-    accentSoftBg: '#eef4ed',
-    textMain: '#20332e',
-    textDim: '#75827c',
+    ...REPORT_PALETTES.classic,
     withGradientHeader: true,
     entryCard: true,
   },
   compact: {
-    accent: '#315fe8',
-    accentSoftBg: '#edf2ff',
-    textMain: '#18243d',
-    textDim: '#78839a',
+    ...REPORT_PALETTES.compact,
     withGradientHeader: false,
     entryCard: false,
   },
   premium: {
-    accent: '#c9a86a',
-    accentSoftBg: '#f7f2e8',
-    textMain: '#1c2a3b',
-    textDim: '#718096',
+    ...REPORT_PALETTES.premium,
     withGradientHeader: false,
     coverHeader: true,
     entryCard: false,
@@ -100,10 +93,12 @@ export function JourneyReportView({ journey, template, t, width }: Props) {
     <View style={[styles.root, { width }]}>
       {design.coverHeader ? (
         <>
-          <View style={styles.premiumCover}>
-            <View style={styles.premiumCoverGlow} />
+          <View style={[styles.premiumCover, { backgroundColor: design.coverBg }]}>
+            <View style={[styles.premiumCoverGlow, { borderColor: design.coverAccent }]} />
             <View style={styles.premiumBadge}>
-              <Text style={styles.premiumBadgeText}>{kindLabel(journey.kind, t)}</Text>
+              <Text style={[styles.premiumBadgeText, { color: design.coverAccent }]}>
+                {kindLabel(journey.kind, t)}
+              </Text>
             </View>
             <Text style={styles.premiumTitle}>{journey.title}</Text>
             <Text style={styles.premiumMeta}>
@@ -148,6 +143,7 @@ export function JourneyReportView({ journey, template, t, width }: Props) {
         </>
       ) : design.withGradientHeader ? (
         <View style={[styles.classicHeader, { backgroundColor: design.accentSoftBg }]}>
+          <View style={[styles.coverRule, { backgroundColor: design.coverAccent }]} />
           <View style={styles.editorialTopline}>
             <Text style={[styles.kind, { color: design.accent }]}>
               {kindLabel(journey.kind, t)}
@@ -163,7 +159,7 @@ export function JourneyReportView({ journey, template, t, width }: Props) {
           </Text>
           <View style={styles.tagRow}>
             {journey.tags.map((tag) => (
-              <View key={tag} style={[styles.tagChip, { backgroundColor: '#f1f5f9' }]}>
+              <View key={tag} style={[styles.tagChip, { backgroundColor: '#ffffff' }]}>
                 <Text style={[styles.tagChipText, { color: design.textDim }]}>#{tag}</Text>
               </View>
             ))}
@@ -191,7 +187,12 @@ export function JourneyReportView({ journey, template, t, width }: Props) {
           )}
         </View>
       ) : (
-        <View style={[styles.compactHeader, { borderBottomColor: design.accent }]}>
+        <View
+          style={[
+            styles.compactHeader,
+            { backgroundColor: design.accentSoftBg, borderBottomColor: design.accent },
+          ]}
+        >
           <View style={styles.compactTopline}>
             <Text style={[styles.kind, { color: design.accent }]}>
               {kindLabel(journey.kind, t)}
@@ -241,7 +242,7 @@ export function JourneyReportView({ journey, template, t, width }: Props) {
                   style={[
                     styles.entryIndex,
                     { backgroundColor: design.accent },
-                    design.entrySoft && styles.premiumEntryIndex,
+                    design.entrySoft && { backgroundColor: design.coverBg },
                   ]}
                 >
                   <Text style={styles.entryIndexText}>{index + 1}</Text>
@@ -264,7 +265,10 @@ export function JourneyReportView({ journey, template, t, width }: Props) {
               {entry.tags.length > 0 ? (
                 <View style={styles.tagRow}>
                   {entry.tags.map((tag) => (
-                    <View key={tag} style={[styles.tagChip, { backgroundColor: '#f1f5f9' }]}>
+                    <View
+                      key={tag}
+                      style={[styles.tagChip, { backgroundColor: design.accentSoftBg }]}
+                    >
                       <Text style={[styles.tagChipText, { color: design.textDim }]}>#{tag}</Text>
                     </View>
                   ))}
@@ -291,7 +295,7 @@ export function JourneyReportView({ journey, template, t, width }: Props) {
                     </View>
                   ))}
                   {audios.length > 0 ? (
-                    <View style={[styles.audioNote, { backgroundColor: '#f1f5f9' }]}>
+                    <View style={[styles.audioNote, { backgroundColor: design.accentSoftBg }]}>
                       <Text style={[styles.audioNoteText, { color: design.textDim }]}>
                         {t('journey.audioBadge')} × {audios.length}
                       </Text>
@@ -304,7 +308,12 @@ export function JourneyReportView({ journey, template, t, width }: Props) {
         })}
 
         {costEntries.length > 0 ? (
-          <View style={styles.costBlock}>
+          <View
+            style={[
+              styles.costBlock,
+              { backgroundColor: design.accentSoftBg, borderColor: design.accentSoftBg },
+            ]}
+          >
             <Text
               style={[
                 styles.sectionTitle,
@@ -338,7 +347,9 @@ export function JourneyReportView({ journey, template, t, width }: Props) {
           </View>
         ) : null}
 
-        <Text style={[styles.footer, { color: design.textDim }]}>
+        <Text
+          style={[styles.footer, { color: design.textDim, borderTopColor: design.accentSoftBg }]}
+        >
           {t('review.reportFooter')} · {formatDateTime(new Date().toISOString())}
         </Text>
       </View>
@@ -361,6 +372,12 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
     borderBottomLeftRadius: 22,
     borderBottomRightRadius: 22,
+  },
+  coverRule: {
+    width: 44,
+    height: 4,
+    borderRadius: 2,
+    marginBottom: 9,
   },
   editorialTopline: {
     flexDirection: 'row',
@@ -409,7 +426,7 @@ const styles = StyleSheet.create({
     right: -64,
     top: -92,
     borderWidth: 1,
-    borderColor: 'rgba(201,168,106,0.32)',
+    opacity: 0.35,
   },
   premiumStatsEyebrow: {
     color: '#8a938e',
@@ -432,7 +449,6 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   premiumBadgeText: {
-    color: '#e0c58f',
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 2,
@@ -476,21 +492,17 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   premiumEntry: {
-    backgroundColor: '#ffffff',
-    borderRadius: 14,
+    backgroundColor: '#fffdf9',
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#e8e5de',
+    borderColor: '#e8ddca',
     padding: 16,
     gap: 8,
-  },
-  premiumEntryIndex: {
-    backgroundColor: '#1c2a3b',
   },
   compactHeader: {
     padding: 22,
     paddingTop: 28,
     gap: 10,
-    backgroundColor: '#f5f7ff',
     borderBottomWidth: 4,
   },
   compactTopline: {
@@ -530,7 +542,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 6,
     marginTop: 4,
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
   },
   tagChip: {
     borderRadius: 999,
@@ -600,8 +612,8 @@ const styles = StyleSheet.create({
   compactEntry: {
     backgroundColor: '#ffffff',
     borderWidth: 1,
-    borderColor: '#e7ebf5',
-    borderRadius: 10,
+    borderColor: '#d8e9eb',
+    borderRadius: 14,
     padding: 12,
     gap: 7,
   },
@@ -698,6 +710,8 @@ const styles = StyleSheet.create({
   footer: {
     fontSize: 11,
     textAlign: 'center',
-    marginTop: 6,
+    marginTop: 8,
+    paddingTop: 14,
+    borderTopWidth: 1,
   },
 });

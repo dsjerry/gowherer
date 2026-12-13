@@ -127,6 +127,7 @@ export default function JourneyScreen() {
     addEntry,
     updateEntry,
     removeEntry,
+    toggleEntryFavorite,
     refreshJourneys,
   } = useJourneys();
 
@@ -322,6 +323,11 @@ export default function JourneyScreen() {
     if (editingEntryId === entryId) {
       resetDraft();
     }
+  }
+
+  async function handleToggleFavorite(entryId: string) {
+    if (!activeJourney) return;
+    await toggleEntryFavorite(activeJourney.id, entryId);
   }
 
   /** 返回 undefined 表示未填写，null 表示填写无效（已弹窗提示） */
@@ -566,6 +572,23 @@ export default function JourneyScreen() {
     );
   }
 
+  const cityWalkSection =
+    showWalkMap && activeWalkPlan ? (
+      <CityWalkJourneyMap
+        plan={activeWalkPlan}
+        walkedTrack={walkedTrack}
+        onOpenMap={() => {
+          setPendingWalkMapPlan(activeWalkPlan);
+          router.push('/walk-map');
+        }}
+        onOpenPlan={() =>
+          router.push({ pathname: '/city-walk', params: { planId: activeWalkPlan.id } })
+        }
+      />
+    ) : (
+      <CityWalkEntryCard onPress={() => router.push('/city-walk')} />
+    );
+
   return (
     <View style={styles.pageWrap}>
       <ScrollView
@@ -593,35 +616,21 @@ export default function JourneyScreen() {
           </Text>
         </View>
 
-        {/* City Walk route for the active walk, otherwise the City Walk entry */}
-        {showWalkMap && activeWalkPlan ? (
-          <CityWalkJourneyMap
-            plan={activeWalkPlan}
-            walkedTrack={walkedTrack}
-            onOpenMap={() => {
-              setPendingWalkMapPlan(activeWalkPlan);
-              router.push('/walk-map');
-            }}
-            onOpenPlan={() =>
-              router.push({ pathname: '/city-walk', params: { planId: activeWalkPlan.id } })
-            }
-          />
-        ) : (
-          <CityWalkEntryCard onPress={() => router.push('/city-walk')} />
-        )}
-
         {/* Create or Active journey card */}
         {!activeJourney ? (
-          <JourneyCreateCard
-            journeyTitle={journeyTitle}
-            onChangeTitle={setJourneyTitle}
-            journeyTagsInput={journeyTagsInput}
-            onChangeTagsInput={setJourneyTagsInput}
-            journeyKind={journeyKind}
-            onChangeKind={setJourneyKind}
-            creating={creating}
-            onCreateJourney={handleCreateJourney}
-          />
+          <>
+            {cityWalkSection}
+            <JourneyCreateCard
+              journeyTitle={journeyTitle}
+              onChangeTitle={setJourneyTitle}
+              journeyTagsInput={journeyTagsInput}
+              onChangeTagsInput={setJourneyTagsInput}
+              journeyKind={journeyKind}
+              onChangeKind={setJourneyKind}
+              creating={creating}
+              onCreateJourney={handleCreateJourney}
+            />
+          </>
         ) : (
           <>
             <ActiveJourneyCard
@@ -667,12 +676,15 @@ export default function JourneyScreen() {
               onDraftCostAmountChange={setDraftCostAmount}
             />
 
+            {cityWalkSection}
+
             {/* Timeline */}
             {activeJourney.entries.length > 0 ? (
               <TimelineList
                 entries={activeJourney.entries}
                 onEditEntry={startEditEntry}
                 onDeleteEntry={handleDeleteEntry}
+                onToggleFavorite={handleToggleFavorite}
                 onPreviewMedia={setPreviewMedia}
               />
             ) : null}

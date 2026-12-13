@@ -13,6 +13,7 @@ interface Props {
   entries: TimelineEntry[];
   onEditEntry: (entry: TimelineEntry) => void;
   onDeleteEntry: (entryId: string) => void;
+  onToggleFavorite: (entryId: string) => void;
   onPreviewMedia: (media: TimelineMedia) => void;
 }
 
@@ -31,7 +32,13 @@ function mediaPreviewUri(media: TimelineMedia) {
   return media.uri;
 }
 
-export function TimelineList({ entries, onEditEntry, onDeleteEntry, onPreviewMedia }: Props) {
+export function TimelineList({
+  entries,
+  onEditEntry,
+  onDeleteEntry,
+  onToggleFavorite,
+  onPreviewMedia,
+}: Props) {
   const { t } = useI18n();
   const colorScheme = useColorScheme();
   const isDark = colorScheme === 'dark';
@@ -85,6 +92,26 @@ export function TimelineList({ entries, onEditEntry, onDeleteEntry, onPreviewMed
                 {formatDateTime(entry.createdAt)}
               </Text>
               <View style={styles.inlineRow}>
+                <Pressable
+                  style={styles.entryAction}
+                  onPress={() => onToggleFavorite(entry.id)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: Boolean(entry.favorite) }}
+                >
+                  <MaterialIcons
+                    name={entry.favorite ? 'star' : 'star-border'}
+                    size={14}
+                    color={entry.favorite ? '#f59e0b' : isDark ? '#94a3b8' : '#64748b'}
+                  />
+                  <Text
+                    style={[
+                      styles.linkText,
+                      { color: entry.favorite ? '#f59e0b' : isDark ? '#94a3b8' : '#64748b' },
+                    ]}
+                  >
+                    {entry.favorite ? t('journey.favoriteAdded') : t('journey.favoriteAdd')}
+                  </Text>
+                </Pressable>
                 <Pressable
                   style={styles.entryAction}
                   onPress={() => onEditEntry(entry)}

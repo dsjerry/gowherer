@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import { BottomSheetModal } from '@/components/bottom-sheet-modal';
+import { SettingsSectionHeading } from '@/components/settings-section-ui';
 import { useI18n } from '@/hooks/locale-preference';
 import { useAiSettings } from '@/hooks/use-ai-settings';
 import { useColorScheme } from '@/hooks/use-color-scheme';
@@ -44,7 +45,6 @@ export function AiSettingsCard() {
       backgroundColor: isDark ? '#17232b' : '#ffffff',
       borderColor: isDark ? '#293b42' : '#e3e9e5',
     },
-    title: { color: isDark ? '#e2e8f0' : '#0f172a' },
     muted: { color: isDark ? '#94a3b8' : '#475569' },
     rowText: { color: isDark ? '#e2e8f0' : '#0f172a' },
     hint: { color: isDark ? '#64748b' : '#94a3b8' },
@@ -136,7 +136,7 @@ export function AiSettingsCard() {
 
   return (
     <View style={[styles.card, theme.card]}>
-      <Text style={[styles.sectionTitle, theme.title]}>{t('settings.aiTitle')}</Text>
+      <SettingsSectionHeading title={t('settings.aiTitle')} icon="auto-awesome" tone="teal" />
       <Text style={[styles.sectionHint, theme.muted]}>{t('settings.aiHint')}</Text>
 
       <Pressable
@@ -302,10 +302,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.025,
     shadowRadius: 7,
     elevation: 1,
-  },
-  sectionTitle: {
-    fontSize: 17,
-    fontWeight: '700',
   },
   sectionHint: {
     fontSize: 12,

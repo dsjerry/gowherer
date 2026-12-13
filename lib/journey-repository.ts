@@ -118,6 +118,21 @@ export async function deleteJourneyEntry(journeyId: string, entryId: string) {
   });
 }
 
+export async function toggleJourneyEntryFavorite(journeyId: string, entryId: string) {
+  return enqueueJourneyMutation((journeys) =>
+    journeys.map((item) =>
+      item.id === journeyId
+        ? {
+            ...item,
+            entries: item.entries.map((entry) =>
+              entry.id === entryId ? { ...entry, favorite: !entry.favorite } : entry,
+            ),
+          }
+        : item,
+    ),
+  );
+}
+
 export async function appendJourneyTrackLocations(
   journeyId: string,
   locations: TimelineLocation[],

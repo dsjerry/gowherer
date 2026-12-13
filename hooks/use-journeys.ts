@@ -7,6 +7,7 @@ import {
   markJourneyCompleted,
   overwriteJourneys,
   replaceJourneyEntry,
+  toggleJourneyEntryFavorite,
 } from '@/lib/journey-repository';
 import { loadJourneys } from '@/lib/journey-storage';
 import { initLocalLogFile, logLocalError } from '@/lib/local-log';
@@ -71,6 +72,11 @@ export function useJourneys() {
     setJourneys(next);
   }, []);
 
+  const toggleEntryFavorite = useCallback(async (journeyId: string, entryId: string) => {
+    const next = await toggleJourneyEntryFavorite(journeyId, entryId);
+    setJourneys(next);
+  }, []);
+
   /**
    * 重新从存储读取旅程。
    * 引用必须稳定：页面用 useFocusEffect 在回到前台时调用它，否则每次渲染都会
@@ -123,6 +129,7 @@ export function useJourneys() {
     addEntry,
     updateEntry,
     removeEntry,
+    toggleEntryFavorite,
     refreshJourneys,
     activeJourney,
     completedJourneysCount,
