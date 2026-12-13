@@ -1,7 +1,7 @@
 {
   "name": "gowherer",
   "main": "expo-router/entry",
-  "version": "2.0.10",
+  "version": "2.5.0",
   "author": "dsjerry",
   "repository": "https://github.com/dsjerry/gowherer.git",
   "scripts": {

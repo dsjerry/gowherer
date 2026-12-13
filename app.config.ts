@@ -25,7 +25,7 @@ export default ({ config }: { config: ExpoConfig }): ExpoConfig => {
 
     android: {
       package: 'com.dsjerry.gowherer',
-      versionCode: 1004,
+      versionCode: 1005,
       predictiveBackGestureEnabled: false,
       adaptiveIcon: {
         backgroundColor: '#E6F4FE',
